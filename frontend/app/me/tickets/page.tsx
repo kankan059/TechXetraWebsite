@@ -223,33 +223,83 @@ export default function MyTicketsPage() {
 
   const handleDownloadPass = async (ticketId: string) => {
     const wrapper = document.getElementById(`participant-pass-${ticketId}`);
-    const passCard = wrapper?.querySelector("article");
+    const passCard = wrapper?.querySelector<HTMLElement>("article");
 
-    if (!passCard) {
+    if (!wrapper || !passCard) {
       setError("Could not find your pass. Please refresh and try again.");
       return;
     }
+
+    let exportContainer: HTMLDivElement | null = null;
 
     try {
       setDownloadingId(ticketId);
       setError(null);
 
+      const { jsPDF } = await import("jspdf");
+      exportContainer = document.createElement("div");
+      Object.assign(exportContainer.style, {
+        position: "fixed",
+        top: "0",
+        left: "-10000px",
+        width: "820px",
+        pointerEvents: "none",
+        zIndex: "-1",
+      });
+
+      const desktopPass = wrapper.cloneNode(true) as HTMLDivElement;
+      desktopPass.style.width = "820px";
+      desktopPass.style.maxWidth = "820px";
+      desktopPass.style.margin = "0";
+      const passContent = desktopPass.firstElementChild as HTMLElement | null;
+      if (passContent) passContent.style.contentVisibility = "visible";
+      exportContainer.appendChild(desktopPass);
+      document.body.appendChild(exportContainer);
+
       await document.fonts.ready;
 
-      const dataUrl = await toPng(passCard as HTMLElement, {
+      const desktopCard = desktopPass.querySelector<HTMLElement>("article");
+      if (!desktopCard) {
+        throw new Error("Could not prepare the pass for export.");
+      }
+
+      const { width: cardWidth, height: cardHeight } =
+        desktopCard.getBoundingClientRect();
+      if (!cardWidth || !cardHeight) {
+        throw new Error("The pass has no dimensions to export.");
+      }
+
+      const dataUrl = await toPng(desktopCard, {
         cacheBust: true,
         pixelRatio: 2,
         backgroundColor: "#080b25",
       });
 
-      const link = document.createElement("a");
-      link.download = `TechXetra-Pass-${ticketId}.png`;
-      link.href = dataUrl;
-      link.click();
+      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const scale = Math.min(
+        (pageWidth - margin * 2) / cardWidth,
+        (pageHeight - margin * 2) / cardHeight
+      );
+      const imageWidth = cardWidth * scale;
+      const imageHeight = cardHeight * scale;
+
+      pdf.addImage(
+        dataUrl,
+        "PNG",
+        (pageWidth - imageWidth) / 2,
+        (pageHeight - imageHeight) / 2,
+        imageWidth,
+        imageHeight
+      );
+      pdf.save(`TechXetra-Pass-${ticketId}.pdf`);
     } catch (downloadError) {
       console.error("Pass download failed:", downloadError);
       setError("Could not download your pass. Please try again.");
     } finally {
+      exportContainer?.remove();
       setDownloadingId(null);
     }
   };
@@ -599,7 +649,7 @@ export default function MyTicketsPage() {
                         className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-4 py-2 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-300/50 hover:bg-cyan-300/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 disabled:cursor-wait disabled:opacity-50"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        {downloadingId === tkt.id ? "Preparing PNG..." : "Download Pass"}
+                        {downloadingId === tkt.id ? "Preparing PDF..." : "Download Pass"}
                       </button>
                     </div>
 
