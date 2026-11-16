@@ -107,6 +107,33 @@ const TOTAL = END_TIME + 0.01;
 const CH = stories.map((_, i) => chapterAt(i));
 
 /* ------------------------------------------------------------------ */
+/* Adaptive quality                                                    */
+/*  Level 0 is the full design. Higher levels only lower the internal  */
+/*  canvas resolution and thin out the background dots, and the        */
+/*  governor only moves there when the device cannot hold frame rate.  */
+/* ------------------------------------------------------------------ */
+const Q_MAX = 3;
+const Q_DPR = [1, 0.82, 0.66, 0.54];
+const Q_STAR = [1, 0.8, 0.62, 0.46];
+const Q_GLOBE = [1, 0.85, 0.7, 0.55];
+
+/** Starting level from what the browser tells us about the device. The governor refines it live. */
+function initialQuality() {
+  if (typeof navigator === "undefined") return 0;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  const mem = nav.deviceMemory ?? 8;
+  const cores = nav.hardwareConcurrency ?? 8;
+  let q = 0;
+  if (mem <= 4 || cores <= 4) q = 1;
+  if (mem <= 2 || cores <= 2) q = 2;
+  if (nav.connection?.saveData) q = Math.max(q, 1);
+  return q;
+}
+
+/* ------------------------------------------------------------------ */
 /* Story to scene                                                      */
 /*  Every world has its limits   a known world, alone in the dark      */
 /*  A new beginning              the world ignites and is reborn       */
@@ -237,7 +264,13 @@ const ORB = [0.4, 0.7, 1];
 const DASH_NONE: number[] = [];
 const DASH_PATH = [2, 7];
 
-function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st: SceneState) {
+function createScene(
+  canvas: HTMLCanvasElement,
+  lite: boolean,
+  full: boolean,
+  st: SceneState,
+  quality0: number
+) {
   const ctx = canvas.getContext("2d")!;
 
   const L = 2600; // length of the repeating star tunnel
@@ -250,7 +283,9 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
   const SY = new Float32Array(N);
   const SZ = new Float32Array(N);
   const P = new Float32Array(N * 4);
-  const B = new Uint8Array(N);
+  // Stars are sorted into brightness buckets once per frame, so each bucket is drawn as one path.
+  const BI = new Uint16Array(N * 4);
+  const BC = new Uint16Array(4);
   {
     const r = rng(11);
     for (let i = 0; i < N; i++) {
@@ -283,12 +318,32 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
       GY.push(y);
       GZ.push(z);
     }
+    // Shuffle so that drawing only the first part of the list thins the globe evenly (adaptive quality).
+    // Dots are batched by brightness, so the order never changes how the globe looks at full quality.
+    const sh = rng(9);
+    for (let i = GX.length - 1; i > 0; i--) {
+      const j = Math.floor(sh() * (i + 1));
+      [GX[i], GX[j]] = [GX[j], GX[i]];
+      [GY[i], GY[j]] = [GY[j], GY[i]];
+      [GZ[i], GZ[j]] = [GZ[j], GZ[i]];
+    }
   }
   const G = GX.length;
   const GP = new Float32Array(G * 2);
-  const GB = new Uint8Array(G);
+  const GI = new Uint16Array(G * 4);
+  const GC = new Uint16Array(4);
   const GCOL = ["rgba(120,150,230,0.3)", "rgba(150,175,245,0.6)", "rgba(195,212,255,0.88)", "rgba(246,248,255,1)"];
   const GW = [0.9, 1.2, 1.5, 2];
+
+  // Quality state.
+  let quality = clamp(Math.round(quality0), 0, Q_MAX);
+  let nAct = N;
+  let gAct = G;
+  const applyQuality = () => {
+    nAct = quality === 0 ? N : Math.max(120, Math.round(N * Q_STAR[quality]));
+    gAct = quality === 0 ? G : Math.max(120, Math.round(G * Q_GLOBE[quality]));
+  };
+  applyQuality();
 
   // Network working buffers (no allocations per frame).
   const CPX = new Float32Array(NET_N);
@@ -339,11 +394,16 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
     w = Math.round(r.width);
     h = Math.round(r.height);
     if (!w || !h) return;
-    dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.35 : 2);
+    let d = Math.min(window.devicePixelRatio || 1, lite ? 1.35 : 2);
     const maxPx = lite ? 1.2e6 : 3.2e6;
-    dpr = Math.max(1, Math.min(dpr, Math.sqrt(maxPx / (w * h))));
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    d = Math.max(1, Math.min(d, Math.sqrt(maxPx / (w * h))));
+    if (quality > 0) d = Math.max(0.6, d * Q_DPR[quality]);
+    dpr = d;
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    // Re-assigning the size reallocates and clears the canvas, so only do it when it really changed.
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
     s = Math.min(w, h * 1.15);
     f = s * 0.9;
     portrait = h > w * 1.05;
@@ -352,6 +412,14 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
   const pointer = (nx: number, ny: number) => {
     tx = nx;
     ty = ny;
+  };
+
+  const setQuality = (q: number) => {
+    const next = clamp(Math.round(q), 0, Q_MAX);
+    if (next === quality) return;
+    quality = next;
+    applyQuality();
+    resize();
   };
 
   const render = (now: number) => {
@@ -383,29 +451,30 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
     ctx.lineCap = "round";
 
     /* ---- Tunnel stars, streaked by scroll speed ---- */
-    for (let i = 0; i < N; i++) {
+    BC[0] = BC[1] = BC[2] = BC[3] = 0;
+    for (let i = 0; i < nAct; i++) {
       let d = (((SZ[i] - camZ) % L) + L) % L;
       if (d < 60) d += L;
       const k = fov / d;
       const x1 = vx + SX[i] * k;
       const y1 = vy + SY[i] * k;
-      if (x1 < -40 || x1 > w + 40 || y1 < -40 || y1 > h + 40) {
-        B[i] = 255;
-        continue;
-      }
+      if (x1 < -40 || x1 > w + 40 || y1 < -40 || y1 > h + 40) continue;
       const k2 = fov / (d + warp);
       const o = i * 4;
       P[o] = vx + SX[i] * k2;
       P[o + 1] = vy + SY[i] * k2;
       P[o + 2] = x1;
       P[o + 3] = y1;
-      B[i] = d < 500 ? 3 : d < 1100 ? 2 : d < 1800 ? 1 : 0;
+      const b = d < 500 ? 3 : d < 1100 ? 2 : d < 1800 ? 1 : 0;
+      BI[b * N + BC[b]++] = i;
     }
     for (let b = 0; b < 4; b++) {
+      const cnt = BC[b];
+      if (!cnt) continue;
+      const base = b * N;
       ctx.beginPath();
-      for (let i = 0; i < N; i++) {
-        if (B[i] !== b) continue;
-        const o = i * 4;
+      for (let j = 0; j < cnt; j++) {
+        const o = BI[base + j] * 4;
         ctx.moveTo(P[o], P[o + 1]);
         ctx.lineTo(P[o + 2] + 0.2, P[o + 3] + 0.2);
       }
@@ -447,7 +516,8 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
       }
       ctx.globalCompositeOperation = "source-over";
 
-      for (let i = 0; i < G; i++) {
+      GC[0] = GC[1] = GC[2] = GC[3] = 0;
+      for (let i = 0; i < gAct; i++) {
         const x1 = GX[i] * cyw + GZ[i] * syw;
         const z1 = -GX[i] * syw + GZ[i] * cyw;
         const x2 = x1 * ct - GY[i] * st2;
@@ -458,13 +528,17 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
         GP[i * 2] = gsx + x2 * k;
         GP[i * 2 + 1] = gsy + y3 * k;
         const l = x2 * -0.55 + y3 * -0.5 + z3 * -0.67;
-        GB[i] = z3 > 0 ? 0 : l > 0.55 ? 3 : l > 0.15 ? 2 : 1;
+        const b = z3 > 0 ? 0 : l > 0.55 ? 3 : l > 0.15 ? 2 : 1;
+        GI[b * G + GC[b]++] = i;
       }
       ctx.globalAlpha = aG;
       for (let b = 0; b < 4; b++) {
+        const cnt = GC[b];
+        if (!cnt) continue;
+        const base = b * G;
         ctx.beginPath();
-        for (let i = 0; i < G; i++) {
-          if (GB[i] !== b) continue;
+        for (let j = 0; j < cnt; j++) {
+          const i = GI[base + j];
           ctx.moveTo(GP[i * 2], GP[i * 2 + 1]);
           ctx.lineTo(GP[i * 2] + 0.2, GP[i * 2 + 1] + 0.2);
         }
@@ -649,8 +723,10 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
         if (i === NORTH) continue;
         const lit = LIT[i];
         const tw = full ? 0.88 + 0.12 * Math.sin(now * 2 + i * 1.7) : 1;
+        const alpha = clamp(cA * (0.35 + 0.65 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
+        if (alpha < 0.004) continue;
         const size = clamp(U * 0.085 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 9, 28);
-        ctx.globalAlpha = clamp(cA * (0.35 + 0.65 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
+        ctx.globalAlpha = alpha;
         ctx.drawImage(nodeStar, CPX[i] - size / 2, CPY[i] - size / 2, size, size);
       }
 
@@ -728,7 +804,7 @@ function createScene(canvas: HTMLCanvasElement, lite: boolean, full: boolean, st
   };
 
   resize();
-  return { render, resize, pointer };
+  return { render, resize, pointer, setQuality };
 }
 
 export default function Hero() {
@@ -845,13 +921,55 @@ export default function Hero() {
 
     // The scene is redrawn by the GSAP ticker only while the section is on screen.
     const state: SceneState = { t: 0, burst: 0 };
-    const scene = createScene(canvas, lite, full, state);
+    let q = initialQuality();
+    const scene = createScene(canvas, lite, full, state, q);
     let visible = true;
     let master: gsap.core.Timeline | null = null;
     let target = 0;
     let cur = 0;
     let shown = -1;
-    const tick = (time: number, dt: number) => {
+
+    /* Frame-rate governor: if the device cannot hold ~45fps it quietly lowers the canvas resolution and
+       thins the background dots; if it has headroom it climbs back. It never goes back to a level that
+       already failed, so it cannot flicker between two levels. */
+    let emaDt = 16.7;
+    let slowFor = 0;
+    let fastFor = 0;
+    let warm = 0;
+    let bestQ = 0;
+    let upAt = -99;
+    const govern = (time: number, dt: number) => {
+      if (!visible || dt <= 0 || dt > 120) return;
+      if (++warm < 45) return;
+      emaDt += (dt - emaDt) * 0.1;
+      const sec = dt / 1000;
+      if (emaDt > 24 && q < Q_MAX) {
+        slowFor += sec;
+        fastFor = 0;
+        if (slowFor > 0.7) {
+          q += 1;
+          if (time - upAt < 8) bestQ = q;
+          scene.setQuality(q);
+          slowFor = 0;
+          emaDt = 20;
+        }
+      } else if (emaDt < 18.5 && q > bestQ) {
+        fastFor += sec;
+        slowFor = 0;
+        if (fastFor > 5) {
+          q -= 1;
+          upAt = time;
+          scene.setQuality(q);
+          fastFor = 0;
+          emaDt = 17;
+        }
+      } else {
+        slowFor = 0;
+        fastFor = 0;
+      }
+    };
+
+    const tick = (time: number, dt: number, frame: number) => {
       // The story clock chases the scroll position with a speed cap, so a fast scroll still plays
       // every chapter in order. While the section is off screen nobody can see it, so it snaps.
       const diff = target - cur;
@@ -871,9 +989,16 @@ export default function Hero() {
         state.t = cur * TOTAL;
         if (master) master.progress(cur);
       }
+      // While nothing is scrolling, touch devices only need the slow ambient motion (globe spin, twinkle)
+      // and that looks identical at half the frame rate, which saves battery and heat.
+      const idleSkip = lite && !moved && (frame & 1) === 1;
+      // Without ambient motion (reduced motion) the picture only changes when the clock moves.
       // Always draw one last frame after the clock settles, even if the section just left the screen,
       // so the canvas can never keep a stale picture behind the cover.
-      if (visible || moved) scene.render(time);
+      if (!idleSkip && ((full && visible) || moved)) {
+        if (full) govern(time, dt);
+        scene.render(time);
+      }
     };
     gsap.ticker.add(tick);
 
@@ -932,7 +1057,9 @@ export default function Hero() {
       copyParts.forEach(({ words, body, rule }) => {
         if (body) gsap.set(body, { autoAlpha: 0 });
         if (rule) gsap.set(rule, { scaleX: 0, transformOrigin: "var(--rule-origin, left center)" });
-        gsap.set(words, { yPercent: full ? 115 : 0 });
+        // force3D keeps these on their own GPU layer for the whole scrub, so the text is never
+        // re-rasterised (shadows included) while it moves, and never flips between 2D and 3D mid scroll.
+        gsap.set(words, { yPercent: full ? 115 : 0, force3D: true });
       });
 
       if (full && cueDot) {
@@ -964,7 +1091,7 @@ export default function Hero() {
       if (coverContent) {
         tl.to(
           coverContent,
-          { autoAlpha: 0, ...(full ? { scale: 1.14 } : {}), duration: COVER_OUT, ease: "power1.in" },
+          { autoAlpha: 0, ...(full ? { scale: 1.14, force3D: true } : {}), duration: COVER_OUT, ease: "power1.in" },
           INTRO_HOLD
         );
       }
@@ -975,10 +1102,15 @@ export default function Hero() {
       }
 
       // Nebulae drift behind the scene; the warm one arrives with the North Star.
-      if (nebA) tl.to(nebA, { xPercent: -10, yPercent: -7, scale: 1.25, duration: TOTAL }, 0);
+      if (nebA) tl.to(nebA, { xPercent: -10, yPercent: -7, scale: 1.25, force3D: !lite, duration: TOTAL }, 0);
       if (nebB) {
         tl.fromTo(nebB, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.inOut" }, chapterAt(4));
-        tl.fromTo(nebB, { xPercent: 8, yPercent: 6 }, { xPercent: -6, yPercent: -4, duration: TOTAL - chapterAt(4) }, chapterAt(4));
+        tl.fromTo(
+          nebB,
+          { xPercent: 8, yPercent: 6 },
+          { xPercent: -6, yPercent: -4, force3D: !lite, duration: TOTAL - chapterAt(4) },
+          chapterAt(4)
+        );
       }
 
       /* ---- Chapters ---- */
@@ -1007,7 +1139,7 @@ export default function Hero() {
           tl.fromTo(
             parts.words,
             { yPercent: 115 },
-            { yPercent: 0, duration: 0.32, stagger: 0.05, ease: "power3.out" },
+            { yPercent: 0, duration: 0.32, stagger: 0.05, ease: "power3.out", force3D: true },
             enterAt
           );
         }
@@ -1020,7 +1152,7 @@ export default function Hero() {
           tl.fromTo(
             parts.body,
             { autoAlpha: 0, ...(full ? { y: 14 } : {}) },
-            { autoAlpha: 1, y: 0, duration: 0.24, ease: "power2.out" },
+            { autoAlpha: 1, y: 0, duration: 0.24, ease: "power2.out", force3D: full },
             enterAt + 0.14
           );
         }
@@ -1109,6 +1241,7 @@ export default function Hero() {
           <div
             aria-hidden="true"
             className="exodus-flash pointer-events-none absolute inset-0 z-[14] bg-[radial-gradient(circle_at_50%_50%,rgba(207,217,255,0.5)_0%,transparent_62%)]"
+            style={{ willChange: "opacity" }}
           />
           <div
             aria-hidden="true"
