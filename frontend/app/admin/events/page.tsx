@@ -18,6 +18,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { adminApi } from "@/services/admin-api";
+import WhatsAppEventShareButton from "@/components/ui/WhatsAppEventShareButton";
 import FormSchemaBuilder from "@/components/staff/FormSchemaBuilder";
 import type {
   AdminEvent,
@@ -156,6 +157,7 @@ export default function AdminEventsPage() {
   const [editPriceModel, setEditPriceModel] = useState<PriceModel>("FREE");
   const [editPriceRupees, setEditPriceRupees] = useState("");
   const [editStudentPriceRupees, setEditStudentPriceRupees] = useState("");
+  const [editPrizePoolRupees, setEditPrizePoolRupees] = useState("");
   const [editCapacity, setEditCapacity] = useState("");
   const [editCapacityUnit, setEditCapacityUnit] = useState<CapacityUnit>("SEATS");
 
@@ -213,6 +215,7 @@ export default function AdminEventsPage() {
     setEditPriceModel("FREE");
     setEditPriceRupees("0");
     setEditStudentPriceRupees("");
+    setEditPrizePoolRupees("");
     setEditCapacity("");
     setEditCapacityUnit("SEATS");
     setEditScoringEnabled(false);
@@ -457,6 +460,18 @@ export default function AdminEventsPage() {
         price_paise: pricePaise,
         studentPricePaise: studentPricePaise,
         student_price_paise: studentPricePaise,
+        ...(isCreatingEvent
+          ? {
+              prizes: editPrizePoolRupees.trim()
+                ? [
+                    {
+                      total_prize_pool_inr: Number(editPrizePoolRupees),
+                      breakdown: [],
+                    },
+                  ]
+                : [],
+            }
+          : {}),
         capacity: editCapacity ? Number(editCapacity) : null,
         capacityUnit: editCapacityUnit,
         capacity_unit: editCapacityUnit,
@@ -632,6 +647,14 @@ export default function AdminEventsPage() {
 
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {evt.status !== "DRAFT" && (
+                          <WhatsAppEventShareButton
+                            eventTitle={evt.title}
+                            eventSlugOrId={evt.slug || evt.id}
+                            compact
+                          />
+                        )}
+
                         {/* Edit Button */}
                         <button
                           type="button"
@@ -1484,6 +1507,34 @@ export default function AdminEventsPage() {
                         </div>
                       </div>
                     </section>
+
+                    {showCreateModal && (
+                      <section className="space-y-4">
+                        <h3 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FFC46B]">
+                          Prize pool
+                          <span className="h-px flex-1 bg-gradient-to-r from-[#FFC46B]/30 to-transparent" />
+                        </h3>
+
+                        <div>
+                          <label htmlFor="ev-prize-pool" className="block text-xs font-semibold tracking-wide text-white/85">
+                            Total prize pool (₹ Rupees)
+                          </label>
+                          <input
+                            id="ev-prize-pool"
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={editPrizePoolRupees}
+                            onChange={(e) => setEditPrizePoolRupees(e.target.value)}
+                            placeholder="e.g. 10,000"
+                            className="mt-1.5 w-full rounded-xl border border-[#BED6FF]/20 bg-[#050a18] px-3.5 py-2.5 text-sm text-white transition-colors placeholder:text-white/30 hover:border-[#BED6FF]/35 focus:border-[#55DFFF] focus:outline-none focus:ring-2 focus:ring-[#55DFFF]/20"
+                          />
+                          <p className="mt-1.5 text-[11px] leading-5 text-white/55">
+                            Optional. Shown on the public event page when provided.
+                          </p>
+                        </div>
+                      </section>
+                    )}
 
                     <section className="space-y-4">
                       <h3 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6FF0C8]">

@@ -10,10 +10,11 @@ import {
 import gsap from "gsap";
 import Lenis from "lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-
+import Link from "next/link";
 import { heroData } from "@/data/info/hero";
 import { TECHXETRA_COLORS } from "@/constants/colors";
 import HeroTitle from "./HeroTitle";
+import ExcitedButton from "@/components/ui/ExcitedButton";
 // import BackGround from "@/components/animations/BackGround";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -133,22 +134,7 @@ function initialQuality() {
   return q;
 }
 
-/* ------------------------------------------------------------------ */
-/* Story to scene                                                      */
-/*  Every world has its limits   a known world, alone in the dark      */
-/*  A new beginning              the world ignites and is reborn       */
-/*  Leave what you know          we pull away and fly through          */
-/*  The path is unwritten        loose stars and a dashed outline of   */
-/*                               the route drift in open depth         */
-/*  Chase the North Star         a route is traced node to node, a     */
-/*                               pulse runs ahead and the North Star   */
-/*                               locks on at the end of the route      */
-/*  Become more than before      the route dissolves, every node       */
-/*                               becomes a star and glides into orbit  */
-/*                               around the North Star                 */
-/*  EXODUS                       the North Star blooms into a full     */
-/*                               star and we launch toward it          */
-/* ------------------------------------------------------------------ */
+
 type SceneState = { t: number; burst: number };
 
 const TAU = Math.PI * 2;
@@ -1274,6 +1260,7 @@ export default function Hero() {
                 <p className={`${FONT.body} mx-auto mt-3 max-w-md text-center text-sm leading-6 text-[#e6ecff]/65 sm:text-base`}>
                   {COPY.tagline}
                 </p>
+                <ExcitedButton/>
               </div>
 
               <div className="exodus-scroll-hint flex flex-col items-center gap-3">

@@ -23,6 +23,7 @@ import {
 import { staffApi } from "@/services/staff-api";
 import { participantApi } from "@/services/participant-api";
 import StaffEventNav from "@/components/staff/StaffEventNav";
+import WhatsAppEventShareButton from "@/components/ui/WhatsAppEventShareButton";
 import type { StaffEventDashboard, UserProfile } from "@/types/api";
 
 export default function StaffEventDashboardPage({
@@ -199,7 +200,7 @@ export default function StaffEventDashboardPage({
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={`/events/${event.slug || event.id}`}
                 target="_blank"
@@ -208,6 +209,12 @@ export default function StaffEventDashboardPage({
                 <span>Public Page</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
+              {isLeadOrAdmin && event.status !== "DRAFT" && (
+                <WhatsAppEventShareButton
+                  eventTitle={event.title}
+                  eventSlugOrId={event.slug || event.id}
+                />
+              )}
             </div>
           </div>
         </div>

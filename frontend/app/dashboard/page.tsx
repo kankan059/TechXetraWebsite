@@ -1028,10 +1028,7 @@ export default function DashboardPage() {
                       )}
 
                       <div className="mt-5 border-t border-dashed border-[#BED6FF]/25 pt-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">QR entry token</p>
-                        <p className="mt-2 break-all rounded-lg bg-black/40 p-3 font-mono text-xs leading-5 text-[#BFF2FF]">
-                          {ticket.qr_token}
-                        </p>
+                        
                         <p className="mt-3 text-xs leading-5 text-white/55">
                           Valid from {new Date(ticket.validity.valid_from).toLocaleDateString()} to {new Date(ticket.validity.valid_to).toLocaleDateString()}
                         </p>
