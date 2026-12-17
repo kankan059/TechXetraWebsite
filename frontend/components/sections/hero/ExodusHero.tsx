@@ -1,99 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { heroData } from "@/data/info/hero";
 import ExcitedButton from "@/components/ui/ExcitedButton";
+import { createSky } from "./exodusSky";
 import styles from "./ExodusHero.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const chapters = [
+  { label: "Origin", title: "TechXetra", body: "Leave the known. Chase the North Star." },
   {
-    label: "Departure", art: "departure", light: "#ffc992", sky: "#385fd0",
-    title: "TechXetra", body: "Leave the known. Chase the North Star.",
+    label: "Rebirth", title: "A world lights up.",
+    body: "Tezpur University, 2024. TechXetra returns. A workshop light flickers on. Across campus, a stage lights up. From far above, we look like a little world of our own.",
   },
   {
-    label: "Rebirth", art: "world", light: "#ffb682", sky: "#894966",
-    title: "The lights came back on.",
-    body: "In 2024, TechXetra returned to Tezpur University. Students filled the workshops and the stage again. Back under the same sky, we asked each other, “Where do we go from here?”",
+    label: "Escape", title: "One light breaks orbit.",
+    body: "You send a sketch from the margin of your notebook into the dark. A machine that turns sound into motion. For a moment, nothing comes back.",
   },
   {
-    label: "Ascent", art: "ascent", light: "#9feeff", sky: "#206a99",
-    title: "A trail of small lights.",
-    body: "A robot takes its first turn. A singer finds the opening note. On campus, these moments happen rooms apart. Trace a line between them and you get TechXetra.",
+    label: "Signal", title: "Then someone answers.",
+    body: "A guitarist sends a riff. A friend wires up a motor. When the first chord hits, your sketch moves. A few scattered lights have become a constellation.",
   },
   {
-    label: "North Star", art: "arrival", light: "#ffe09f", sky: "#564ab0",
-    title: heroData.conceptualTheme,
-    body: "This is where you join the journey. Bring the idea you’ve been waiting to try.",
+    label: "Polaris", title: "One star holds still.",
+    body: "The sky turns around the North Star. At TechXetra, we follow a question just as steady. What else could we build together?",
+  },
+  {
+    label: "Exodus", title: heroData.conceptualTheme,
+    body: "Leave the known. Chase the North Star.",
   },
 ];
 
 const last = chapters.length - 1;
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const smooth = (n: number) => n * n * (3 - 2 * n);
-
-// Paint the sky once per size change. Scrolling never redraws the star field.
-function paintSky(canvas: HTMLCanvasElement, lite: boolean) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (!w || !h) return;
-  const ratio = Math.min(devicePixelRatio, lite ? 1 : 1.5, Math.sqrt((lite ? 900000 : 3000000) / (w * h)));
-  canvas.width = Math.round(w * ratio);
-  canvas.height = Math.round(h * ratio);
-  ctx.scale(ratio, ratio);
-  let seed = 2026;
-  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const count = Math.min(lite ? 1000 : 4200, Math.round(w * h / 310));
-  for (let i = 0; i < count; i++) {
-    const x = random();
-    const dust = i % 2 === 0;
-    const y = dust ? .7 - x * .6 + (random() + random() + random() - 1.5) * .22 : random();
-    const size = dust ? .7 : .55 + Math.pow(random(), 8) * 1.7;
-    ctx.fillStyle = i % 7 ? "#cae3ff" : "#ffe3b5";
-    ctx.globalAlpha = (dust ? .38 : .83) * random() + .1;
-    ctx.fillRect(x * w, y * h, size, size);
-  }
-}
-
-const scorpion = [[5,80],[43,54],[86,73],[71,111],[123,144],[187,133],[208,84],[232,39],[286,28],[310,57],[288,81]];
-const dipper = [[6,25],[87,46],[133,100],[191,115],[267,94],[298,142],[216,169],[191,115]];
-
-function Constellation({ points }: { points: number[][] }) {
-  return (
-    <svg viewBox="-10 0 340 200" aria-hidden="true" className={styles.constellation}>
-      <polyline points={points.join(" ")} fill="none" stroke="#a5d7ff" strokeWidth=".85" />
-      <polyline points={points.join(" ")} fill="none" stroke="#ffe3aa" strokeWidth="1.45"
-        pathLength="1" strokeDasharray="1" strokeDashoffset="1" />
-      {points.map(([x, y], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={i % 3 ? 4 : 8} fill="#8dcfff" opacity=".16" />
-          <circle cx={x} cy={y} r={i % 3 ? 1.65 : 3} fill="#fff" />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 export default function ExodusHero() {
   const root = useRef<HTMLElement>(null);
   const sky = useRef<HTMLCanvasElement>(null);
   const [active, setActive] = useState(0);
-  const [loaded, setLoaded] = useState(0);
 
   useEffect(() => {
     const section = root.current;
     const canvas = sky.current;
     if (!section || !canvas) return;
-    const scene = section.querySelector<HTMLElement>("." + styles.scene);
-    if (!scene) return;
-    const plates = Array.from(section.querySelectorAll<HTMLElement>("." + styles.plate));
-    const paths = Array.from(section.querySelectorAll<SVGPolylineElement>("polyline:last-of-type"));
+    const scene = canvas.parentElement!;
+    const panels = section.querySelectorAll("article");
     const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
     const modest = (device.deviceMemory ?? 8) <= 4 || (device.hardwareConcurrency ?? 8) <= 4 || !!device.connection?.saveData;
     const media = gsap.matchMedia();
@@ -104,74 +58,97 @@ export default function ExodusHero() {
     }, ({ conditions }) => {
       const reduced = !!conditions?.reduced;
       const lite = modest || reduced || !conditions?.desktop;
-      scene.dataset.lite = String(lite);
-      const resize = new ResizeObserver(() => paintSky(canvas, lite));
-      resize.observe(canvas);
+      const field = canvas.getContext("2d", { alpha: false }) ? createSky(canvas, lite) : null;
+      let visible = true;
       let selected = -1;
-      let requested = -1;
+      let lastPosition = -1;
+      let target = 0, position = 0, clock = 0, previous = 0;
+      let x = 0, y = 0, aimX = 0, aimY = 0;
+      let frame = 0, slow = 0, degraded = false;
 
-      function render(progress: number) {
-        // Hold each chapter still for reading, then dissolve into the next.
-        const position = progress * chapters.length - .5;
-        const index = Math.max(0, Math.min(last, Math.round(position)));
-        paths.forEach((path, i) => {
-          const traced = reduced ? Number(index > i) : clamp(progress * 2 - i);
-          path.style.strokeDashoffset = String(1 - traced);
-        });
+      function request() {
+        if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
+      }
+      function tick(now: number) {
+        frame = 0;
+        if (!visible || document.hidden) return;
+        const dt = Math.min(80, now - previous);
+        const moving = Math.abs(target - position) > .001;
+        if (!moving && !reduced && !modest && dt < (lite || degraded ? 40 : 30)) {
+          request();
+          return;
+        }
+        previous = now;
+        if (!reduced) clock += dt / 1000;
+        position = reduced || !moving ? target : position + (target - position) * (1 - Math.exp(-dt / 72));
+        const index = Math.round(position);
         if (index !== selected) {
           selected = index;
           setActive(index);
         }
-        const preload = Math.min(last, index + 1);
-        if (requested < preload) {
-          requested = preload;
-          setLoaded(prev => Math.max(prev, preload));
+        x += (aimX - x) * .12;
+        y += (aimY - y) * .12;
+        // Let the text move more slowly than the star field. Keep a still
+        // reading interval around each stop, even during slow wheel input.
+        if (lastPosition !== position) {
+          const offset = position - index;
+          const travel = Math.sign(offset) * Math.max(0, Math.abs(offset) - .23) / .27;
+          panels[index].style.translate = "0 calc(-50% - " + (travel * 22) + "px)";
+          lastPosition = position;
         }
-        plates.forEach((plate, i) => {
-          const distance = position - i;
-          const gap = i === 0 ? Math.max(0, distance) : i === last ? Math.max(0, -distance) : Math.abs(distance);
-          // Crossfade the artwork over a wider range than the text.
-          const alpha = reduced ? Number(index === i) : 1 - smooth(clamp((gap - .2) / .6));
-          plate.style.opacity = String(alpha);
-          plate.style.visibility = alpha === 0 ? "hidden" : "visible";
-          if (!lite && alpha > 0) {
-            plate.style.transform = "scale(" + (1 + clamp(distance + .8) * .055) + ")";
+        const start = performance.now();
+        field?.draw(position, clock, x, y);
+        if (!degraded) {
+          slow = Math.max(0, slow + (performance.now() - start > 13 ? 2 : -1));
+          if (slow > 16) {
+            degraded = true;
+            field?.lowerQuality();
+            field?.draw(position, clock, x, y);
           }
-        });
+        }
+        if (!reduced && (moving || (field && !modest))) request();
       }
 
+      function scrub(progress: number) {
+        const value = Math.min(last, Math.max(0, progress * chapters.length - .5));
+        target = reduced ? Math.round(value) : value;
+        if (!visible) position = target;
+        request();
+      }
       const story = ScrollTrigger.create({
         trigger: section, start: "top top", end: () => "+=" + (section.offsetHeight - scene.offsetHeight),
-        onUpdate: self => render(self.progress),
-        onRefresh: self => render(self.progress),
+        onUpdate: self => scrub(self.progress),
+        onRefresh: self => scrub(self.progress),
       });
-      render(story.progress);
+      scrub(story.progress);
+      position = target;
       if (!reduced) {
         gsap.to(scene, {
           opacity: 0, ease: "power1.inOut",
           scrollTrigger: { trigger: section, start: "bottom bottom", end: "bottom 22%", scrub: true },
         });
       }
-
-      let frame = 0;
-      const light = scene.querySelector<HTMLElement>("." + styles.light)!;
+      const resize = new ResizeObserver(() => { field?.resize(); request(); });
+      resize.observe(canvas);
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (!visible) position = target;
+        else request();
+      });
+      observer.observe(scene);
       const drift = (event: PointerEvent) => {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          light.style.transform = "translate(" + event.clientX + "px," + event.clientY + "px)";
-          const x = (event.clientX / window.innerWidth - .5) * 24;
-          const y = (event.clientY / window.innerHeight - .5) * 16;
-          canvas.style.transform = "translate(" + x + "px," + y + "px)";
-        });
+        aimX = event.clientX / window.innerWidth - .5;
+        aimY = event.clientY / window.innerHeight - .5;
       };
-      if (!lite) scene.addEventListener("pointermove", drift);
+      if (!lite && field) scene.addEventListener("pointermove", drift);
+      document.addEventListener("visibilitychange", request);
       return () => {
         resize.disconnect();
+        observer.disconnect();
         scene.removeEventListener("pointermove", drift);
+        document.removeEventListener("visibilitychange", request);
         cancelAnimationFrame(frame);
-        canvas.style.transform = "";
-        plates.forEach(plate => { plate.style.transform = ""; });
+        panels.forEach(panel => { panel.style.translate = ""; });
       };
     });
     return () => media.revert();
@@ -191,31 +168,12 @@ export default function ExodusHero() {
   return (
     <section ref={root} id="hero" aria-label="TechXetra Exodus" className={styles.journey}>
       <div className={styles.scene}>
-        {chapters.map(({ art, sky, light }, i) => (
-          <div key={art} aria-hidden="true" className={styles.plate}
-            style={{ "--sky": sky, "--light": light } as CSSProperties}>
-            {i <= loaded && (
-              <div className={styles.etching}>
-                <Image src={"/assets/exodus/" + art + ".webp"} alt="" fill
-                  priority={i === 0} loading={i === 0 ? undefined : "eager"}
-                  sizes="(max-width: 680px) 150vw, 100vw" draggable={false} />
-              </div>
-            )}
-          </div>
-        ))}
-        <div className={styles.light} aria-hidden="true" />
-        <canvas ref={sky} className={styles.dust} aria-hidden="true" />
-        <div className={styles.sky} aria-hidden="true">
-          <Constellation points={scorpion} />
-          <Constellation points={dipper} />
-          <span className={styles.star} />
-        </div>
-
+        <canvas ref={sky} className={styles.cosmos} aria-hidden="true" />
         <div className={styles.byline}>
           <span>{heroData.uni}</span><span>{heroData.year}</span>
         </div>
         {chapters.map(({ label, title, body }, i) => (
-          <article key={label} className={styles.chapter} aria-hidden={active !== i} inert={active !== i}>
+          <article key={label} className={styles.chapter} data-side={i === 0 || i === last ? "center" : i % 2 ? "left" : "right"} aria-hidden={active !== i} inert={active !== i}>
             {i === 0 ? (
               <>
                 <h1 className={styles.brand} aria-label="TechXetra">
@@ -229,6 +187,7 @@ export default function ExodusHero() {
               </>
             ) : (
               <>
+                {i !== last && <p className={styles.kicker}>{label}</p>}
                 <h2 className={i === last ? styles.finale : styles.headline}>{title}</h2>
                 <p className={styles.narration}>{body}</p>
               </>
