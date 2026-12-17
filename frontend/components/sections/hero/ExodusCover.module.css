@@ -1,0 +1,128 @@
+.cover {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  color: #f1f6ff;
+  font-family: var(--font-gotham-book), sans-serif;
+  background: radial-gradient(ellipse 55% 42% at 50% 48%, #12346550, transparent);
+}
+.meta {
+  position: absolute;
+  inset: max(100px, 13svh) 5% auto;
+  display: flex;
+  justify-content: space-between;
+  text-transform: uppercase;
+  color: #bfd2ef;
+  font-size: clamp(10px, .85vw, 15px);
+  letter-spacing: .18em;
+}
+.center {
+  width: min(100%, 1200px);
+  text-align: center;
+  transform: translateY(2svh);
+}
+.title { height: clamp(112px, min(19vw, 29svh), 330px); display: grid; align-items: center; }
+.title > div { top: clamp(12px, 2.5vh, 45px); }
+.title > div > div { height: clamp(112px, min(19vw, 29svh), 330px); }
+.edition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.3em;
+  margin-top: 1svh;
+  font: 400 clamp(14px, 1.4vw, 24px)/1.4 var(--font-pixel), monospace;
+  letter-spacing: .5em;
+  color: #ffe1a7;
+}
+.edition::before, .edition::after {
+  content: "";
+  width: clamp(40px, 7vw, 120px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffda8cba);
+}
+.edition::after { transform: rotate(180deg); margin-left: -.5em; }
+.tagline {
+  font-size: clamp(14px, 1.28vw, 22px);
+  margin: 1.6svh 0 0;
+  color: #dae6fc;
+  text-shadow: 0 1px 6px #020815;
+}
+.center > div:last-child { margin-top: clamp(20px, 3.6svh, 42px); }
+.center a { box-shadow: 0 0 32px #67caff30; }
+.center a:hover { box-shadow: 0 0 32px #67caff66; transform: translateY(-3px); }
+.horizon, .sky { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
+.horizon {
+  background: radial-gradient(ellipse 65% 27% at 50% 94%, #8ae7ff 0%, #337edd99 31%, #3646a54d 60%, transparent);
+}
+.horizon::before {
+  content: "";
+  position: absolute;
+  width: 144%;
+  height: 62%;
+  top: 83%;
+  left: -22%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 42% 25% at 50% 0, #224d89, transparent 85%), #030714;
+  box-shadow: inset 0 2px 2px #d5ffff, inset 0 6px 16px #429eff, 0 -2px 7px #8cecff, 0 -8px 45px #326dfd;
+  mask-image: linear-gradient(90deg, transparent 11%, black 40%, black 60%, transparent 89%);
+}
+.horizon::after {
+  content: "";
+  position: absolute;
+  inset: 80% 0 0;
+  background: linear-gradient(transparent, #030610 98%);
+}
+.sky { transition: translate .5s ease-out; }
+.sky svg {
+  position: absolute;
+  width: min(24vw, 350px);
+  top: 47%;
+  left: -2%;
+  color: #bfe6ff;
+  filter: drop-shadow(0 0 5px #569eff);
+}
+.sky svg:last-child { left: auto; right: -2%; top: 17%; }
+.sky polyline { stroke: currentColor; opacity: .46; fill: none; }
+.sky circle { fill: currentColor; }
+.cue {
+  position: absolute;
+  bottom: 2.4svh;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 5px 18px;
+  text-transform: uppercase;
+  letter-spacing: .23em;
+  font-size: 10px;
+  color: #dfeeff;
+  cursor: pointer;
+}
+.cue:hover { color: #ffdc98; }
+@media (prefers-reduced-motion: no-preference) {
+  .sky polyline { animation: trace 1.8s .4s ease-out both; }
+  .sky svg:last-child polyline { animation-delay: .8s; }
+}
+@keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@media (max-width: 740px) {
+  .meta { top: max(85px, 12svh); letter-spacing: .1em; }
+  .sky svg { width: 36vw; top: 70%; left: -6%; }
+  .sky svg:last-child { top: 17%; right: -4%; }
+  .title { transform: scale(.91); }
+  .edition { margin-top: 2svh; }
+}
+@media (max-height: 650px) {
+  .meta { display: none; }
+  .cue > span:first-child { height: 20px; }
+  .center { transform: translateY(2svh) scale(.85); }
+}
+@media (max-height: 710px) and (min-width: 768px) {
+  .title > div > div > div:first-child { max-width: 36svh; }
+}
+@media (max-height: 500px) {
+  .center { transform: translateY(5svh) scale(.72); }
+  .title > div > div > div:first-child { max-width: 40svh; }
+  .cue { bottom: 2%; right: 1%; }
+  .horizon::before { top: 89%; }
+}

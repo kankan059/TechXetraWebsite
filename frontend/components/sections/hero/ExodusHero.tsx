@@ -10,7 +10,7 @@ import {
 import gsap from "gsap";
 import Lenis from "lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Link from "next/link";
+import cover from "./ExodusCover.module.css";
 import { heroData } from "@/data/info/hero";
 import { TECHXETRA_COLORS } from "@/constants/colors";
 import HeroTitle from "./HeroTitle";
@@ -34,7 +34,7 @@ const FONT = {
 
 const COPY = {
   tagline: "Leave the known. Chase the North Star.",
-  cover: "A new dimension",
+  cover: heroData.conceptualTheme,
 } as const;
 
 const stories = [
@@ -1126,10 +1126,25 @@ export default function Hero() {
     });
     ro.observe(canvas);
 
+    const sky = root.querySelector<HTMLElement>("." + cover.sky);
     const onPointer = (e: PointerEvent) => {
-      scene.pointer((e.clientX / window.innerWidth - 0.5) * 2, (e.clientY / window.innerHeight - 0.5) * 2);
+      const x = e.clientX / window.innerWidth - .5;
+      const y = e.clientY / window.innerHeight - .5;
+      scene.pointer(x * 2, y * 2);
+      if (sky && window.scrollY < window.innerHeight) {
+        sky.style.translate = x * 32 + "px " + y * 24 + "px";
+      }
     };
     if (!lite && full) window.addEventListener("pointermove", onPointer, { passive: true });
+
+    const cue = root.querySelector<HTMLButtonElement>(".exodus-scroll-hint");
+    const beginStory = () => {
+      const distance = root.offsetHeight - window.innerHeight;
+      const top = root.getBoundingClientRect().top + window.scrollY + distance * (STORY_START + .48) / TOTAL;
+      if (lenis) lenis.scrollTo(top, { duration: 1.35 });
+      else window.scrollTo({ top, behavior: full ? "smooth" : "instant" });
+    };
+    cue?.addEventListener("click", beginStory);
 
     const ctx = gsap.context(() => {
       // Start only when the pinned story releases and About enters the viewport.
@@ -1303,6 +1318,7 @@ export default function Hero() {
 
     return () => {
       ctx.revert();
+      cue?.removeEventListener("click", beginStory);
       master = null;
       io.disconnect();
       gsap.ticker.remove(tick);
@@ -1392,35 +1408,38 @@ export default function Hero() {
             <span className="exodus-progress-fill absolute inset-0 origin-top bg-[#9ad7ff]" />
           </div>
 
-          {/* Cover: the original hero. HeroTitle itself is untouched. */}
           <div className="exodus-cover absolute inset-0 z-20">
-            <div className="exodus-cover-content relative flex h-full flex-col items-center justify-between px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 sm:px-10 sm:pt-28 lg:px-16">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_75%_30%_at_50%_62%,rgba(3,6,16,0.62),transparent_72%)]"
-              />
-              <div className={`${FONT.body} flex w-full max-w-[1200px] items-start justify-between gap-6 text-xs text-[#e6ecff]/60 sm:text-sm`}>
-                <span className="max-w-[60%]">{heroData.uni}</span>
+            <div className={`exodus-cover-content ${cover.cover}`}>
+              <div aria-hidden="true" className={cover.horizon} />
+              <div aria-hidden="true" className={cover.sky}>
+                {[
+                  [[4,58],[52,82],[97,49],[151,84],[188,144],[239,133],[256,96]],
+                  [[16,70],[57,38],[118,51],[154,99],[214,84],[256,124],[196,148],[154,99]],
+                ].map((points, index) => (
+                  <svg key={index} viewBox="0 0 280 170">
+                    <polyline points={points.join(" ")} pathLength="1" />
+                    {points.map(([x,y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 1.6 : 3} />)}
+                  </svg>
+                ))}
+              </div>
+              <div className={cover.meta}>
+                <span>{heroData.uni}</span>
                 <span>{heroData.year}</span>
               </div>
-
-              <div className="w-full max-w-[1200px]">
-                <HeroTitle />
-                <p className={`${FONT.display} mt-5 text-center text-[clamp(1.1rem,2.6vw,2rem)] font-light tracking-[0.04em] text-[#f4f6ff]`}>
-                  {COPY.cover}
-                </p>
-                <p className={`${FONT.body} mx-auto mt-3 max-w-md text-center text-sm leading-6 text-[#e6ecff]/65 sm:text-base`}>
-                  {COPY.tagline}
-                </p>
+              <div className={cover.center}>
+                <div className={cover.title} role="heading" aria-level={1} aria-label="TechXetra">
+                  <HeroTitle />
+                </div>
+                <p className={cover.edition}>{COPY.cover}</p>
+                <p className={cover.tagline}>{COPY.tagline}</p>
                 <ExcitedButton />
               </div>
-
-              <div className="exodus-scroll-hint flex flex-col items-center gap-3">
-                <span className="relative block h-12 w-px overflow-hidden bg-white/15">
+              <button type="button" className={`exodus-scroll-hint ${cover.cue}`}>
+                <span className="relative block h-10 w-px overflow-hidden bg-white/25">
                   <span className="exodus-cue-dot absolute left-0 top-0 block h-3 w-px bg-[#f2d58a]" />
                 </span>
-                <span className={`${FONT.body} text-xs text-[#e6ecff]/55`}>Scroll</span>
-              </div>
+                Begin the story
+              </button>
             </div>
           </div>
 
