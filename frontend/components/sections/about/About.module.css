@@ -41,7 +41,7 @@
   width: min(100%, 1800px);
   min-height: min(59vw, 1062px);
   margin: auto;
-  padding: clamp(105px, 9vw, 162px) 0 clamp(112px, 12vw, 215px);
+  padding: clamp(70px, 5vw, 90px) 0 clamp(90px, 8vw, 144px);
 }
 .story {
   width: 43%;
@@ -59,27 +59,22 @@
   letter-spacing: .15em;
   transition: color .5s;
 }
-.eyebrow svg { width: 22px; }
+.eyebrow img { width: clamp(44px, 4vw, 60px); height: auto; }
 .name {
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  font: 400 min(4.65vw, 83.7px)/1 var(--font-autotechno), sans-serif;
-  text-transform: uppercase;
-  margin: .64em 0 .53em;
-  letter-spacing: -.035em;
+  position: relative;
+  width: 92%;
+  aspect-ratio: 2.2;
+  margin: 18px 0 2%;
 }
 .name img {
-  width: 2.18em;
+  /* Center the printed artwork within the wordmark's padded square canvas. */
+  position: absolute;
+  width: 100%;
   height: auto;
-  max-width: none;
-  margin: -.43em -.55em;
-  position: relative;
+  top: -65%;
   pointer-events: none;
   filter: drop-shadow(0 0 18px #77aff84a);
 }
-.name > span { display: flex; }
-.name > span > span { display: block; transform-origin: center 70%; }
 .intro {
   font: 600 clamp(18px, 1.55vw, 28px)/1.48 var(--font-gotham-book), sans-serif;
   max-width: 24em;
@@ -125,7 +120,7 @@
 }
 .copy {
   display: grid;
-  max-width: 46ch;
+  max-width: 52ch;
   font-size: clamp(15px, 1.16vw, 20px);
   line-height: 1.78;
   color: #c8d6eb;
@@ -254,15 +249,9 @@
   78% { transform: scale(.97,1.04); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .name:is(:hover,:active) :is(img, span > span), .moon:is(:hover,:focus-visible,:active) span,
+  .name:is(:hover,:active) img, .eyebrow img:is(:hover,:active),
+  .moon:is(:hover,:focus-visible,:active) span,
   .route button:is(:hover,:focus-visible,:active) span { animation: jelly .76s both; }
-  .name > span > span:nth-child(1) { --beat: 0ms; }
-  .name > span > span:nth-child(2) { --beat: 36ms; }
-  .name > span > span:nth-child(3) { --beat: 72ms; }
-  .name > span > span:nth-child(4) { --beat: 108ms; }
-  .name > span:last-child { --offset: 180ms; }
-  .name:is(:hover,:active) span > span { animation-delay: calc(var(--beat) + var(--offset, 0ms)); }
-  .name:is(:hover,:active) img { animation-delay: 144ms; }
   .route button { transition: color .25s, translate .4s var(--spring); }
   .route button:hover { translate: 0 -4px; }
 }
@@ -281,8 +270,7 @@
 @media (max-width: 740px) {
   .stage { display: block; padding: 74px 0 0; }
   .story { width: min(87%, 500px); margin: auto; }
-  .name { font-size: min(8.95vw, 52px); }
-  .name img { margin-block: -.4em; }
+  .name { width: 100%; margin-bottom: 5%; }
   .intro { font-size: clamp(17px,4vw,21px); }
   .route { width: 100%; justify-content: space-between; gap: 0; }
   .route button { width: 33.33%; text-align: left; }

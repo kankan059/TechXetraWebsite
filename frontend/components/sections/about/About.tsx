@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { mainlogo } from "@/constants/navigation";
+import { footerInfo } from "@/data/info/footer";
 import about from "@/data/info/about";
 import styles from "./About.module.css";
 
@@ -24,14 +26,6 @@ function Spark() {
   );
 }
 
-function Lettering({ text }: { text: string }) {
-  return (
-    <span aria-hidden="true">
-      {Array.from(text, letter => <span key={letter}>{letter}</span>)}
-    </span>
-  );
-}
-
 export default function About() {
   const [active, setActive] = useState(about.stories[0].id);
   const next = () => {
@@ -43,11 +37,13 @@ export default function About() {
     <section id="about" aria-labelledby="about-name" data-sky={active} className={styles.about}>
       <div className={styles.stage}>
         <div className={styles.story}>
-          <div className={styles.eyebrow}><Spark /> About the festival</div>
-          <h2 className={styles.name} id="about-name" aria-label={about.title}>
-            <Lettering text="Tech" />
-            <Image src="/assets/x.webp" alt="" width={1600} height={1358} sizes="(max-width: 740px) 30vw, 16vw" />
-            <Lettering text="etra" />
+          <div className={styles.eyebrow}>
+            <Image src={mainlogo.logo} alt="" width={60} height={60} />
+            {about.title}
+          </div>
+          <h2 className={styles.name} id="about-name">
+            <Image src={footerInfo.wordmark} alt="TechXetra" width={1920} height={1920}
+              sizes="(max-width: 740px) 87vw, (max-width: 1800px) 40vw, 720px" />
           </h2>
           <p className={styles.intro}>{about.intro}</p>
           <div role="group" aria-label="Explore TechXetra" className={styles.route}>

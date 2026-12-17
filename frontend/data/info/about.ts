@@ -1,11 +1,11 @@
 const aboutInfo = {
-  title: "TechXetra",
-  intro: "The annual techno-cultural festival of the School of Engineering, Tezpur University.",
+  title: "About Us",
+  intro: "TechXetra is the annual techno-cultural fest of the School of Engineering, Tezpur University.",
   stories: [
     {
       id: "festival",
       label: "The fest",
-      text: "Follow the sound of a motor and you might find a robot racing through a maze. Follow the bass and you’re in the crowd, singing along with a band. Both belong here.",
+      text: "Since 2008, it has brought together technology and culture through hackathons, coding contests, robotics, workshops, exhibitions and cultural performances. More than a fest, TechXetra is a platform for innovation, creativity and collaboration, inspiring students to explore ideas and solve real-world challenges.",
     },
     {
       id: "people",
