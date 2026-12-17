@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useState } from "react";
 import { mainlogo } from "@/constants/navigation";
-import { footerInfo } from "@/data/info/footer";
 import about from "@/data/info/about";
 import styles from "./About.module.css";
 
@@ -18,10 +17,15 @@ const ridge = [
   [1018, 77], [1036, 94], [1044, 90], [1065, 50], [1078, 43], [1100, 19],
 ].map(([x, y]) => (x / 11) + "% " + (y / 6.14) + "%").join(", ");
 
-function Spark() {
+function Satellite() {
   return (
-    <svg aria-hidden="true" viewBox="-20 -20 40 40" fill="currentColor">
-      <path d="M0 -20 Q1 -1 20 0 Q1 1 0 20 Q-1 1 -20 0 Q-1 -1 0 -20Z" />
+    <svg viewBox="0 0 80 52" fill="none" stroke="#bcdcff" strokeWidth="1.5">
+      <path d="M20 26h40M40 15V7" />
+      <path d="M30 5a10 8 0 0 0 20 0Z" fill="#eef6ff" />
+      <rect x="31" y="16" width="18" height="20" rx="4" fill="#ffce84" />
+      <path d="M2 17h23v18H2zM55 17h23v18H55z" fill="#305ca3" />
+      <path d="M10 17v18m7-18v18m46-18v18m7-18v18M2 26h23m30 0h23" strokeWidth=".8" />
+      <path d="M36 36v6h8v-6" fill="#cbe2ff" />
     </svg>
   );
 }
@@ -37,24 +41,20 @@ export default function About() {
     <section id="about" aria-labelledby="about-name" data-sky={active} className={styles.about}>
       <div className={styles.stage}>
         <div className={styles.story}>
-          <div className={styles.eyebrow}>
-            <Image src={mainlogo.logo} alt="" width={60} height={60} />
-            {about.title}
-          </div>
           <h2 className={styles.name} id="about-name">
-            <Image src={footerInfo.wordmark} alt="TechXetra" width={1920} height={1920}
-              sizes="(max-width: 740px) 87vw, (max-width: 1800px) 40vw, 720px" />
+            <Image src={mainlogo.logo} alt="TechXetra" width={144} height={144} />
+            {about.title}
           </h2>
           <p className={styles.intro}>{about.intro}</p>
-          <div role="group" aria-label="Explore TechXetra" className={styles.route}>
+          {/* <div role="group" aria-label="Explore TechXetra" className={styles.route}>
             {about.stories.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={id === active}
                 aria-controls="about-story" onClick={() => setActive(id)}>
-                <span><Spark /></span>
+                <span />
                 {label}
               </button>
             ))}
-          </div>
+          </div> */}
           <div id="about-story" className={styles.copy} aria-live="polite" aria-atomic="true">
             {about.stories.map(({ id, text }) => (
               <p key={id} aria-hidden={id !== active}>{text}</p>
@@ -63,7 +63,7 @@ export default function About() {
         </div>
 
         <div className={styles.landscape}>
-          <div className={styles.orbit} aria-hidden="true"><i /><Spark /></div>
+          <div className={styles.orbit} aria-hidden="true"><i /><Satellite /></div>
           <button type="button" className={styles.moon} aria-label="Show the next festival story"
             aria-controls="about-story" onClick={next}>
             <span />
@@ -72,7 +72,6 @@ export default function About() {
             style={{ clipPath: "polygon(" + ridge + ", 100% 100%, 0 100%)" }}>
             <Image src="/assets/exodus/ascent.webp" alt="" fill sizes="(max-width: 740px) 130vw, 85vw" />
           </div>
-          <div className={styles.north} aria-hidden="true"><Spark /></div>
         </div>
       </div>
     </section>
