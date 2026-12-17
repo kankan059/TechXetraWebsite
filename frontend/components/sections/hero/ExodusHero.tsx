@@ -91,6 +91,9 @@ const positionClasses: Record<StoryPosition, string> = {
   center: "items-end justify-center text-center",
 };
 
+/** Accent colour per artwork page, used for the little rules above each title. */
+const ACCENT = ["#f2d58a", "#7ee7ff", "#c4b5ff", "#f2d58a"] as const;
+
 /* ------------------------------------------------------------------ */
 /* Timeline (units are scrubbed across the full scroll distance)       */
 /* ------------------------------------------------------------------ */
@@ -133,7 +136,6 @@ function initialQuality() {
   if (nav.connection?.saveData) q = Math.max(q, 1);
   return q;
 }
-
 
 type SceneState = { t: number; burst: number };
 
@@ -201,6 +203,47 @@ function spark(size: number, rgb: string, glow: number, diag: number, pinch: num
   return c;
 }
 
+/**
+ * A realistic star for the Scorpius constellation only: a tiny white-hot core, a tight coloured
+ * glow that falls off smoothly, and (for bright stars) very faint hair-thin diffraction spikes.
+ * `spikes` is how visible the spikes are, 0 for none.
+ */
+function realStar(size: number, rgb: string, glow: number, spikes: number) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  const m = size / 2;
+  const halo = g.createRadialGradient(m, m, 0, m, m, m);
+  halo.addColorStop(0, "rgba(255,255,255,1)");
+  halo.addColorStop(0.05, "rgba(255,255,255,0.97)");
+  halo.addColorStop(0.12, `rgba(${rgb},${Math.min(1, glow * 2.4).toFixed(3)})`);
+  halo.addColorStop(0.26, `rgba(${rgb},${(glow * 0.42).toFixed(3)})`);
+  halo.addColorStop(0.55, `rgba(${rgb},${(glow * 0.09).toFixed(3)})`);
+  halo.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = halo;
+  g.fillRect(0, 0, size, size);
+  if (spikes > 0) {
+    const th = Math.max(0.8, size * 0.005);
+    const spike = (len: number, rot: number, a: number) => {
+      g.save();
+      g.translate(m, m);
+      g.rotate(rot);
+      const gr = g.createLinearGradient(-len, 0, len, 0);
+      gr.addColorStop(0, `rgba(${rgb},0)`);
+      gr.addColorStop(0.5, `rgba(255,255,255,${a.toFixed(3)})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(-len, -th / 2, len * 2, th);
+      g.restore();
+    };
+    spike(m * 0.96, 0, 0.5 * spikes);
+    spike(m * 0.96, Math.PI / 2, 0.5 * spikes);
+    spike(m * 0.45, Math.PI / 4, 0.18 * spikes);
+    spike(m * 0.45, -Math.PI / 4, 0.18 * spikes);
+  }
+  return c;
+}
+
 /** A hairline that fades out at both ends, used for the lens lines through the North Star. */
 function hairSprite() {
   const c = document.createElement("canvas");
@@ -249,6 +292,21 @@ const NORTH = ROUTE_N - 1;
 const ORB = [0.4, 0.7, 1];
 const DASH_NONE: number[] = [];
 const DASH_PATH = [2, 7];
+
+/**
+ * Scorpius, traced from the reference. SCO = x,y pairs in unit space (y down), SCO_ED joins them.
+ * The stars gather out of the scatter, the constellation writes itself as a dotted line, then it
+ * dissolves before the route begins. SCO_SZ is the relative size of each star (the bright ones are larger).
+ */
+const SCO = [
+  0.794, -0.773, 0.936, -0.596, 0.965, -0.312, 1.0, -0.05, 0.567, -0.348, 0.39, -0.305, 0.284, -0.17,
+  0.05, 0.099, -0.099, 0.681, -0.39, 0.773, -0.745, 0.766, -1.0, 0.504, -0.837, 0.397, -0.681, 0.191,
+];
+const SCO_ED = [0, 1, 1, 2, 2, 3, 1, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13];
+const SCO_N = SCO.length / 2;
+const SCO_E = SCO_ED.length / 2;
+const SCO_SZ = [1, 1.1, 0.7, 1, 0.7, 1.3, 0.7, 1.3, 1.4, 0.8, 1.4, 0.8, 0.7, 1.4];
+const SCO_DOTS = [0.1, 7];
 
 function createScene(
   canvas: HTMLCanvasElement,
@@ -360,6 +418,22 @@ function createScene(
     [0.5, "rgba(242,190,110,0.16)"],
     [1, "rgba(242,190,110,0)"],
   ]);
+
+  // Scorpius: plain white stars, small and big (the big ones get the long rays).
+  const sparkSmall = realStar(64, "225,236,255", 0.2, 0);
+  const sparkWarm = realStar(128, "255,206,160", 0.3, 0.5);
+  const sparkBig = realStar(128, "225,236,255", 0.26, 0.5);
+  const SCX = new Float32Array(SCO_N);
+  const SCY = new Float32Array(SCO_N);
+  const SPX = new Float32Array(SCO_N);
+  const SPY = new Float32Array(SCO_N);
+  {
+    const r = rng(41);
+    for (let i = 0; i < SCO_N; i++) {
+      SCX[i] = (r() - 0.5) * 2.6;
+      SCY[i] = (r() - 0.5) * 2;
+    }
+  }
 
   let w = 0;
   let h = 0;
@@ -532,7 +606,53 @@ function createScene(
         ctx.strokeStyle = reb > 0.5 && b > 1 ? "rgba(255,232,180,0.95)" : GCOL[b];
         ctx.stroke();
       }
+    }
 
+    /* ---- Scorpius: loose stars gather, a dotted line writes the shape, then it dissolves ---- */
+    const scoIn = sm(u, CH[2] - 0.15, CH[2] + 0.2);
+    const scoOut = 1 - sm(u, CH[3] + 0.05, CH[3] + 0.55);
+    const SA = scoIn * scoOut;
+    if (SA > 0.01) {
+      const gather = sm(u, CH[2] - 0.05, CH[2] + 0.5);
+      const draw = sm(u, CH[2] + 0.35, CH[3] - 0.05);
+      const away = 1 - scoOut;
+      const sc = portrait ? w * 0.4 : s * 0.26;
+      const ox = (portrait ? w * 0.5 : w * 0.72) - px * 10;
+      const oy = (portrait ? h * 0.78 : h * 0.52) - py * 6;
+
+      for (let i = 0; i < SCO_N; i++) {
+        const k = 1 - gather + away * 0.35;
+        SPX[i] = ox + (SCO[i * 2] + SCX[i] * k) * sc;
+        SPY[i] = oy + (SCO[i * 2 + 1] + SCY[i] * k) * sc;
+      }
+
+      // One thin dotted path for the whole constellation.
+      ctx.setLineDash(SCO_DOTS);
+      ctx.beginPath();
+      for (let e = 0; e < SCO_E; e++) {
+        const p = clamp(draw * SCO_E - e);
+        if (p <= 0) break;
+        const a = SCO_ED[e * 2];
+        const b = SCO_ED[e * 2 + 1];
+        ctx.moveTo(SPX[a], SPY[a]);
+        ctx.lineTo(mix(SPX[a], SPX[b], p), mix(SPY[a], SPY[b], p));
+      }
+      ctx.strokeStyle = "rgba(245,249,255,1)";
+      ctx.globalAlpha = 0.5 * SA;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash(DASH_NONE);
+
+      ctx.globalCompositeOperation = "lighter";
+      const ns = clamp(sc * 0.045, 4.5, 11);
+      for (let i = 0; i < SCO_N; i++) {
+        const big = SCO_SZ[i] >= 1;
+        const z = ns * SCO_SZ[i] * (big ? 3.4 : 2.6);
+        const tw = full ? 0.85 + 0.15 * Math.sin(now * 2 + i * 1.9) : 1;
+        ctx.globalAlpha = SA * (0.5 + 0.5 * gather) * tw;
+        ctx.drawImage(i === 7 ? sparkWarm : big ? sparkBig : sparkSmall, SPX[i] - z / 2, SPY[i] - z / 2, z, z);
+      }
+      ctx.globalCompositeOperation = "source-over";
     }
 
     /* ---- The route to the North Star, then the orbits it becomes ---- */
@@ -711,7 +831,7 @@ function createScene(
         const tw = full ? 0.88 + 0.12 * Math.sin(now * 2 + i * 1.7) : 1;
         const alpha = clamp(cA * (0.35 + 0.65 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
         if (alpha < 0.004) continue;
-        const size = clamp(U * 0.085 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 9, 28);
+        const size = clamp(U * 0.078 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 8, 25);
         ctx.globalAlpha = alpha;
         ctx.drawImage(nodeStar, CPX[i] - size / 2, CPY[i] - size / 2, size, size);
       }
@@ -756,7 +876,7 @@ function createScene(
       }
 
       // The North Star: a faint pinpoint in the unwritten sky, then a sharp, refined star once the route arrives.
-      const base = clamp(U * 0.42, 52, 112);
+      const base = clamp(U * 0.38, 46, 100);
       const nsz = base * (0.2 * hint * (1 - ign) + ign) * (1 + 0.15 * more + 1.3 * fin) * (full ? 1 + Math.sin(now * 2.2) * 0.03 : 1);
       ctx.globalAlpha = cA * (0.3 * hint * (1 - ign) + ign);
       if (nsz > 4) ctx.drawImage(northStar, nx - nsz / 2, ny - nsz / 2, nsz, nsz);
@@ -1012,6 +1132,20 @@ export default function Hero() {
     if (!lite && full) window.addEventListener("pointermove", onPointer, { passive: true });
 
     const ctx = gsap.context(() => {
+      // Start only when the pinned story releases and About enters the viewport.
+      if (full) {
+        gsap.to(".exodus-scene", {
+          opacity: 0,
+          ease: "power1.inOut",
+          scrollTrigger: {
+            trigger: root,
+            start: "bottom bottom",
+            end: "bottom 22%",
+            scrub: true,
+          },
+        });
+      }
+
       const copies = gsap.utils.toArray<HTMLElement>(".exodus-copy", root);
       const coverContent = root.querySelector<HTMLElement>(".exodus-cover-content");
       const hint = root.querySelector<HTMLElement>(".exodus-scroll-hint");
@@ -1034,13 +1168,15 @@ export default function Hero() {
         words: Array.from(copy.querySelectorAll<HTMLElement>(".tx-word")),
         body: copy.querySelector<HTMLElement>(".tx-body"),
         rule: copy.querySelector<HTMLElement>(".tx-rule"),
+        glow: copy.querySelector<HTMLElement>(".tx-glow"),
       }));
 
       gsap.set(copies, { autoAlpha: 0 });
       if (flash) gsap.set(flash, { autoAlpha: 0 });
       if (nebB) gsap.set(nebB, { autoAlpha: 0 });
       if (prog) gsap.set(prog, { autoAlpha: 0 });
-      copyParts.forEach(({ words, body, rule }) => {
+      copyParts.forEach(({ words, body, rule, glow }) => {
+        if (glow) gsap.set(glow, { autoAlpha: 0 });
         if (body) gsap.set(body, { autoAlpha: 0 });
         if (rule) gsap.set(rule, { scaleX: 0, transformOrigin: "var(--rule-origin, left center)" });
         // force3D keeps these on their own GPU layer for the whole scrub, so the text is never
@@ -1070,7 +1206,6 @@ export default function Hero() {
       });
       target = trig.progress;
       cur = target;
-
 
       /* ---- Cover: we fly through it and leave the known behind ---- */
       if (hint) tl.to(hint, { autoAlpha: 0, duration: 0.1 }, 0);
@@ -1124,14 +1259,31 @@ export default function Hero() {
         if (parts.words.length && full) {
           tl.fromTo(
             parts.words,
-            { yPercent: 115 },
-            { yPercent: 0, duration: 0.32, stagger: 0.05, ease: "power3.out", force3D: true },
+            { yPercent: 115, ...(full && !lite ? { filter: "blur(10px)" } : {}) },
+            {
+              yPercent: 0,
+              ...(full && !lite ? { filter: "blur(0px)" } : {}),
+              duration: 0.32,
+              stagger: 0.05,
+              ease: "power3.out",
+              force3D: true,
+            },
             enterAt
           );
         }
 
         if (parts.rule) {
           tl.fromTo(parts.rule, { scaleX: 0 }, { scaleX: 1, duration: 0.26, ease: "power2.out" }, enterAt + 0.08);
+        }
+
+        // The title ignites: a soft coloured glow rises behind the words once they land.
+        if (parts.glow) {
+          tl.fromTo(
+            parts.glow,
+            { autoAlpha: 0 },
+            { autoAlpha: full ? 0.55 : 0.35, duration: 0.3, ease: "power2.out" },
+            enterAt + 0.2
+          );
         }
 
         if (parts.body) {
@@ -1172,7 +1324,7 @@ export default function Hero() {
 
   return (
     <>
-        {!loaderGone && (
+      {!loaderGone && (
         <div
           aria-live="polite"
           aria-label={assetsReady ? "TechXetra ready" : "Loading TechXetra"}
@@ -1194,16 +1346,16 @@ export default function Hero() {
         ref={rootRef}
         id="hero"
         style={colorVariables}
-        className={`relative ${lite ? "h-[640svh]" : "h-[700svh]"} text-[#e6ecff]`}
+        className={`relative bg-[#030610] ${lite ? "h-[640svh]" : "h-[700svh]"} text-[#e6ecff]`}
       >
-        <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#030610]">
-          {/* Deep-space colour: two slow nebulae behind the scene. */}
+        <div className="exodus-scene sticky top-0 h-[100svh] overflow-hidden bg-[#030610]">
+          {/* Deep-space colour: slow nebulae behind the scene (blue, violet, teal; amber arrives with the North Star). */}
           <div
             aria-hidden="true"
             className="exodus-neb-a pointer-events-none absolute -inset-[20%] z-[1]"
             style={{
               background:
-                "radial-gradient(38% 34% at 28% 38%, rgba(40,80,210,0.30), transparent 70%), radial-gradient(34% 30% at 74% 66%, rgba(20,130,170,0.16), transparent 70%)",
+                "radial-gradient(38% 34% at 28% 38%, rgba(40,80,210,0.30), transparent 70%), radial-gradient(34% 30% at 74% 66%, rgba(20,130,170,0.18), transparent 70%), radial-gradient(30% 26% at 82% 22%, rgba(130,70,220,0.22), transparent 70%), radial-gradient(26% 22% at 18% 84%, rgba(30,160,190,0.14), transparent 70%)",
               willChange: lite ? undefined : "transform",
             }}
           />
@@ -1216,7 +1368,7 @@ export default function Hero() {
             className="exodus-neb-b pointer-events-none absolute -inset-[20%] z-[1]"
             style={{
               background:
-                "radial-gradient(36% 30% at 24% 28%, rgba(60,170,230,0.20), transparent 70%), radial-gradient(30% 28% at 70% 70%, rgba(100,90,230,0.16), transparent 70%)",
+                "radial-gradient(36% 30% at 24% 28%, rgba(60,170,230,0.20), transparent 70%), radial-gradient(30% 28% at 70% 70%, rgba(100,90,230,0.16), transparent 70%), radial-gradient(26% 22% at 84% 20%, rgba(255,190,110,0.12), transparent 70%)",
               willChange: lite ? undefined : "transform",
             }}
           />
@@ -1260,7 +1412,7 @@ export default function Hero() {
                 <p className={`${FONT.body} mx-auto mt-3 max-w-md text-center text-sm leading-6 text-[#e6ecff]/65 sm:text-base`}>
                   {COPY.tagline}
                 </p>
-                <ExcitedButton/>
+                <ExcitedButton />
               </div>
 
               <div className="exodus-scroll-hint flex flex-col items-center gap-3">
@@ -1292,23 +1444,38 @@ export default function Hero() {
                       aria-hidden="true"
                       className="pointer-events-none absolute -inset-x-6 -inset-y-10 -z-10 sm:-inset-x-14 sm:-inset-y-14"
                       style={{
-                        background: `radial-gradient(ellipse 85% 75% at ${scrimAt}, rgba(3,6,16,0.82) 0%, rgba(3,6,16,0.55) 48%, rgba(3,6,16,0) 100%)`,
+                        background: isFinal
+                          ? "radial-gradient(ellipse closest-side, rgba(3,6,16,0.75), rgba(3,6,16,0.45) 55%, transparent 100%)"
+                          : `radial-gradient(ellipse 85% 75% at ${scrimAt}, rgba(3,6,16,0.82) 0%, rgba(3,6,16,0.55) 48%, rgba(3,6,16,0) 100%)`,
                       }}
                     />
                     {!isFinal && (
                       <span
                         aria-hidden="true"
                         className={`tx-rule mb-5 block h-px w-14 bg-white/55 sm:mb-6 sm:w-20 ${align}`}
-                        style={{ "--rule-origin": ruleOrigin } as CSSProperties}
+                        style={
+                          {
+                            "--rule-origin": ruleOrigin,
+                            backgroundColor: ACCENT[story.page],
+                            boxShadow: `0 0 10px ${ACCENT[story.page]}`,
+                          } as CSSProperties
+                        }
                       />
                     )}
                     <h2
-                      className={`${
+                      className={`relative ${
                         isFinal
                           ? `${FONT.accent} text-[clamp(2.75rem,12vw,9rem)] leading-none tracking-[0.1em]`
                           : `${FONT.display} text-[clamp(2.25rem,6.2vw,5.75rem)] font-light leading-[1.04] tracking-[-0.03em]`
                       } text-[#f7f8ff] [text-shadow:0_2px_4px_rgba(0,0,0,0.7)] lg:[text-shadow:0_3px_18px_rgba(0,0,0,0.85)]`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="tx-glow pointer-events-none absolute inset-0 -z-10 select-none blur-[14px] [text-shadow:none] sm:blur-[20px]"
+                        style={{ color: ACCENT[story.page] }}
+                      >
+                        {story.title}
+                      </span>
                       {story.title.split(" ").map((word, i, arr) => (
                         <span
                           key={`${word}-${i}`}
@@ -1332,6 +1499,7 @@ export default function Hero() {
             })}
           </div>
         </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[24svh] bg-linear-to-b from-transparent to-[#030610]" />
       </section>
     </>
   );
