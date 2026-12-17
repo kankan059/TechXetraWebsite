@@ -31,17 +31,15 @@ function diamond(g: CanvasRenderingContext2D, r: number) {
 }
 
 /** Twelve tick marks around the compass, the quarter marks longer. */
-// Stabilise SVG attributes across browser and server trigonometry.
-const tickCoord = (n: number) => Number(n.toFixed(4));
 const TICKS = Array.from({ length: 12 }, (_, i) => {
   const a = (i / 12) * TAU - Math.PI / 2;
   const long = i % 3 === 0;
   const r1 = long ? 17 : 19;
   return {
-    x1: tickCoord(24 + Math.cos(a) * r1),
-    y1: tickCoord(24 + Math.sin(a) * r1),
-    x2: tickCoord(24 + Math.cos(a) * 21.5),
-    y2: tickCoord(24 + Math.sin(a) * 21.5),
+    x1: 24 + Math.cos(a) * r1,
+    y1: 24 + Math.sin(a) * r1,
+    x2: 24 + Math.cos(a) * 21.5,
+    y2: 24 + Math.sin(a) * 21.5,
     long,
   };
 });
@@ -61,6 +59,15 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
   const launching = useRef(false);
 
   const [inv, setInv] = useState(false);
+  const [calm, setCalm] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setCalm(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setCalm(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const pending = timers.current;
@@ -71,7 +78,7 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
   }, []);
 
   /* ---------------- tiny effects engine (canvas, only runs while something is alive) ---------------- */
-  const loop = useCallback(function frame(ms: number) {
+  const loop = useCallback((ms: number) => {
     const c = canvasRef.current;
     const g = c?.getContext("2d");
     if (!c || !g) {
@@ -102,7 +109,7 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
     live.current = next;
 
     if (next.length) {
-      raf.current = requestAnimationFrame(frame);
+      raf.current = requestAnimationFrame(loop);
     } else {
       raf.current = 0;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -351,6 +358,14 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
   }, [add]);
 
   /* ---------------- interaction ---------------- */
+  const press = () => {
+    if (launching.current || calm) return;
+    // Translations removed to keep flat button in place
+  };
+  const release = () => {
+    // Translations removed to keep flat button in place
+  };
+
   const onClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
     // let the browser handle new-tab / modified clicks normally
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -358,10 +373,11 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
     if (launching.current) return;
     launching.current = true;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (calm) {
       router.push(href);
       return;
     }
+    release();
     impact();
     timers.current.push(window.setTimeout(() => router.push(href), 900));
   };
@@ -417,6 +433,10 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
         ref={btnRef}
         href={href}
         onClick={onClick}
+        onPointerDown={press}
+        onPointerUp={release}
+        onPointerLeave={release}
+        onPointerCancel={release}
         aria-label="I'm excited for TechXetra, count me in!"
         style={{ transition: "transform 120ms cubic-bezier(.2,.9,.3,1), box-shadow 120ms ease, background-color 120ms ease, color 120ms ease" }}
         className={`group relative z-10 flex max-w-full touch-manipulation select-none items-center gap-3 overflow-hidden rounded-[14px] border-2 py-1.5 pl-1.5 pr-3.5 will-change-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#55DFFF] sm:gap-3.5 sm:pr-4 ${
@@ -468,7 +488,7 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
               inv ? "text-white/70" : "text-[#050a1c]/70"
             }`}
           >
-            I&apos;m excited for TechXetra
+            I'm excited for TechXetra
           </span>
 
           <span className="relative w-fit font-roboto text-base font-extrabold uppercase leading-tight tracking-[0.04em] sm:text-[1.3rem]">
