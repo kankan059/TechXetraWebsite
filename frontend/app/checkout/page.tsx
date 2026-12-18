@@ -386,7 +386,7 @@ export default function CheckoutPassPage() {
           transition={{ delay: 0.35, duration: 0.6 }}
           className="mt-8 text-center text-xs text-white/30"
         >
-          TechXetra 2026
+          TechXetra 2027
         </motion.p>
       </div>
     </main>

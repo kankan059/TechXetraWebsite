@@ -1,4 +1,4 @@
-# FRONTEND.md — TechXetra 2026 Frontend Guide
+# FRONTEND.md — TechXetra 2027 Frontend Guide
 
 AI/contributor reference for the design system, theme, fonts, colors, structure, and conventions of this Next.js frontend. Read this before generating or modifying any UI code so output matches the existing look and feel.
 

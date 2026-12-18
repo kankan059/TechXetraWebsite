@@ -1,6 +1,7 @@
 
 "use client";
 
+import Jelly from "@/components/effects/Jelly";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -210,14 +211,16 @@ export default function Footer() {
             aria-label="TechXetra home"
             className="block w-full max-w-[720px]"
           >
-            <Image
-              src={footerInfo.wordmark}
-              alt="TechXetra"
-              width={1440}
-              height={480}
-              sizes="(max-width: 768px) 90vw, 720px"
-              className="h-auto w-full object-contain"
-            />
+            <Jelly as="div">
+              <Image
+                src={footerInfo.wordmark}
+                alt="TechXetra"
+                width={1440}
+                height={480}
+                sizes="(max-width: 768px) 90vw, 720px"
+                className="h-auto w-full object-contain"
+              />
+            </Jelly>
           </Link>
         </motion.div>
 

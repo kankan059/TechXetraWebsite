@@ -1,5 +1,7 @@
 "use client";
 
+import { registrationNotice } from "@/lib/event-availability";
+
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -406,7 +408,7 @@ export default function EventDetailsModal({
                 <span className="truncate">{category}</span>
               </span>
               <span className="hidden text-[9px] uppercase tracking-[0.2em] text-white/55 sm:block [font-family:var(--font-pixel)]">
-                TechXetra 2026
+                TechXetra 2027
               </span>
             </div>
 
@@ -611,7 +613,7 @@ export default function EventDetailsModal({
                   outlineColor: accent,
                 }}
               >
-                Register on TechXetra
+                {registrationNotice(event) || "Register on TechXetra"}
               </Link>
             </div>
           </footer>

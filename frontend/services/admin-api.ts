@@ -42,6 +42,7 @@ function queryString(params: Record<string, QueryValue> = {}) {
 function normalizeAdminUser(u: any): AdminUser {
   return {
     ...u,
+    role: u.role === "EVENT_LEAD" ? "LEAD" : u.role,
     is_active: u.is_active ?? u.isActive ?? 0,
     can_review_payments: Boolean(u.can_review_payments ?? u.canReviewPayments ?? false),
     phone: u.phone ?? null,
@@ -172,6 +173,10 @@ export const adminApi = {
   },
 
   events: {
+    listForLead: async () => {
+      const events = await apiRequest<AdminEvent[]>("/staff/events", { cache: "no-store" });
+      return events.map(event => normalizeEventItem(event) as AdminEvent);
+    },
     list: async (
       params?: Record<string, QueryValue>,
     ): Promise<{ events: AdminEvent[]; next_cursor: string | null; total?: number }> => {

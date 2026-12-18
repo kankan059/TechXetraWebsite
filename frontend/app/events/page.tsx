@@ -2,12 +2,14 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
+import SmoothScroll from "@/components/layouts/SmoothScroll";
 import Events from "@/components/sections/events/Events";
 import EventsDirectory from "@/components/sections/events/EventsDirectory";
 function EventsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const isDirectory = searchParams.get("view") === "directory";
+  const category = searchParams.get("category") === "WORKSHOP" ? "WORKSHOP" : "ALL";
 
   return (
     <div className="relative min-h-screen">
@@ -41,7 +43,10 @@ function EventsContent() {
       </div>
 
       {isDirectory ? (
-        <EventsDirectory />
+        <>
+          <SmoothScroll />
+          <EventsDirectory key={category} initialCategory={category} />
+        </>
       ) : (
         <div className="relative">
           <Events />

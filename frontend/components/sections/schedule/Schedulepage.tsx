@@ -673,7 +673,7 @@ export default function SchedulePage() {
           );
         }
 
-        rows.forEach((row, index) => {
+        const animateRow = (row: HTMLElement, index: number) => {
           const wrap = row.querySelector<HTMLElement>("[data-card-wrap]");
           const card = row.querySelector<HTMLElement>("[data-card]");
           if (!wrap || !card) return;
@@ -737,9 +737,24 @@ export default function SchedulePage() {
               card.removeEventListener("pointerleave", onLeave);
             });
           }
-        });
+        };
 
-        return () => cleanups.forEach((fn) => fn());
+        // Build timelines just ahead of the viewport, including restored scroll positions.
+        const observer = new IntersectionObserver((entries) => {
+          if (context.isReverted) return;
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const row = entry.target as HTMLElement;
+            observer.unobserve(row);
+            context.add(() => animateRow(row, rows.indexOf(row)));
+          }
+        }, { rootMargin: "75% 0px" });
+        rows.forEach(row => observer.observe(row));
+
+        return () => {
+          observer.disconnect();
+          cleanups.forEach((fn) => fn());
+        };
       },
       root,
     );
@@ -1143,7 +1158,7 @@ export default function SchedulePage() {
 
                           <h3
                             data-part
-                            className="mt-4 break-words text-[1.35rem] leading-[1.2] tracking-[-0.02em] text-white [font-family:var(--font-gotham-bold)] sm:text-2xl lg:text-[1.75rem]"
+                            className="mt-4 break-words text-[1.35rem] leading-[1.2] tracking-[-0.02em] text-white [font-family:var(--font-pixel)] sm:text-2xl lg:text-[1.75rem]"
                           >
                             {event.title}
                           </h3>

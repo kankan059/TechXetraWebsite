@@ -1,10 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { mainlogo } from "@/constants/navigation";
+import { useRef, useState } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import LogoStatic from "@/components/animations/LogoStatic";
 import about from "@/data/info/about";
+import Jelly from "@/components/effects/Jelly";
 import styles from "./About.module.css";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // The contour follows the skyline of ascent.webp so the moon sets behind the print.
 const ridge = [
@@ -17,20 +23,51 @@ const ridge = [
   [1018, 77], [1036, 94], [1044, 90], [1065, 50], [1078, 43], [1100, 19],
 ].map(([x, y]) => (x / 11) + "% " + (y / 6.14) + "%").join(", ");
 
-function Satellite() {
+function NorthStar() {
   return (
-    <svg viewBox="0 0 80 52" fill="none" stroke="#bcdcff" strokeWidth="1.5">
-      <path d="M20 26h40M40 15V7" />
-      <path d="M30 5a10 8 0 0 0 20 0Z" fill="#eef6ff" />
-      <rect x="31" y="16" width="18" height="20" rx="4" fill="#ffce84" />
-      <path d="M2 17h23v18H2zM55 17h23v18H55z" fill="#305ca3" />
-      <path d="M10 17v18m7-18v18m46-18v18m7-18v18M2 26h23m30 0h23" strokeWidth=".8" />
-      <path d="M36 36v6h8v-6" fill="#cbe2ff" />
+    <svg viewBox="-50 -50 100 100" aria-hidden="true" fill="currentColor">
+      <ellipse rx="1" ry="44" />
+      <ellipse rx=".85" ry="31" transform="rotate(60)" />
+      <ellipse rx=".85" ry="31" transform="rotate(-60)" />
+      <circle r="4" fill="white" />
     </svg>
   );
 }
 
 export default function About() {
+  const section = useRef<HTMLElement>(null);
+
+  useGSAP(() => {
+    const motion = gsap.matchMedia();
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      const root = section.current;
+      if (!root) return;
+
+      gsap.timeline({
+        scrollTrigger: { trigger: root, start: "top bottom", end: "top 18%", scrub: true },
+        defaults: { ease: "power2.out" },
+      })
+        .from(root.querySelectorAll("." + styles.story + " > *"), {
+          opacity: 0, y: 44, stagger: 0.09, duration: 0.73,
+        });
+
+      // The landscape sits below the copy on phones, so follow its own entry.
+      const landscape = root.querySelector("." + styles.landscape);
+      if (landscape) {
+        gsap.from(landscape, {
+          opacity: 0, y: 64, ease: "power1.out",
+          scrollTrigger: {
+            trigger: landscape,
+            start: "top bottom",
+            end: () => window.matchMedia("(max-width: 740px)").matches ? "top 65%" : "top 20%",
+            scrub: true,
+          },
+        });
+      }
+    });
+    return () => motion.revert();
+  }, { scope: section });
+
   const [active, setActive] = useState(about.stories[0].id);
   const next = () => {
     const index = about.stories.findIndex(story => story.id === active);
@@ -38,15 +75,15 @@ export default function About() {
   };
 
   return (
-    <section id="about" aria-labelledby="about-name" data-sky={active} className={styles.about}>
+    <section ref={section} id="about" aria-labelledby="about-name" data-sky={active} className={styles.about}>
       <div className={styles.stage}>
         <div className={styles.story}>
           <h2 className={styles.name} id="about-name">
-            <Image src={mainlogo.logo} alt="TechXetra" width={144} height={144} />
-            {about.title}
+            {/* <span className={styles.logo}><LogoStatic /></span> */}
+            {about.title.split(" ").map(word => <Jelly key={word}>{word}</Jelly>)}
           </h2>
           <p className={styles.intro}>{about.intro}</p>
-          {/* <div role="group" aria-label="Explore TechXetra" className={styles.route}>
+          <div role="group" aria-label="Explore TechXetra" className={styles.route}>
             {about.stories.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={id === active}
                 aria-controls="about-story" onClick={() => setActive(id)}>
@@ -54,7 +91,7 @@ export default function About() {
                 {label}
               </button>
             ))}
-          </div> */}
+          </div>
           <div id="about-story" className={styles.copy} aria-live="polite" aria-atomic="true">
             {about.stories.map(({ id, text }) => (
               <p key={id} aria-hidden={id !== active}>{text}</p>
@@ -63,10 +100,14 @@ export default function About() {
         </div>
 
         <div className={styles.landscape}>
-          <div className={styles.orbit} aria-hidden="true"><i /><Satellite /></div>
-          <button type="button" className={styles.moon} aria-label="Show the next festival story"
+          <svg className={styles.chart} viewBox="0 0 1100 814" aria-hidden="true">
+            {[[402,255], [492,165], [551,185], [586,92], [896,137], [965,177], [1014,116], [1087,132]].map(([x,y]) => (
+              <circle key={x} cx={x} cy={y} r={x === 586 || x === 965 ? 4 : 2.4} />
+            ))}
+          </svg>
+          <button type="button" className={styles.polaris} aria-label="Show the next festival story"
             aria-controls="about-story" onClick={next}>
-            <span />
+            <NorthStar />
           </button>
           <div className={styles.print} aria-hidden="true"
             style={{ clipPath: "polygon(" + ridge + ", 100% 100%, 0 100%)" }}>

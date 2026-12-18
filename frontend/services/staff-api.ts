@@ -20,7 +20,7 @@ export const staffApi = {
       token?: string;
       qrToken?: string;
       qr_token?: string;
-      context: "GATE" | "EVENT";
+      context: "GATE" | "EVENT" | "AUTO";
       event_id?: string;
       eventId?: string;
     }) => {

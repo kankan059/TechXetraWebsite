@@ -14,9 +14,9 @@ gsap.registerPlugin(ScrollTrigger);
 /* Angle between neighbouring items on the side wheel. */
 const STEP = 25;
 
-/* ------------------------------------------------------------------ */
+
 /* Static helpers                                                      */
-/* ------------------------------------------------------------------ */
+
 
 function seeded(seed: number) {
   let a = (seed * 2654435761) >>> 0;
@@ -52,9 +52,9 @@ function makeFigure(index: number) {
   return { pts, segments };
 }
 
-/* ------------------------------------------------------------------ */
+
 /* Constellation field (canvas, depth parallax, pointer links)         */
-/* ------------------------------------------------------------------ */
+
 
 type FieldNode = {
   x: number;
@@ -241,9 +241,9 @@ function ConstellationField() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
 }
 
-/* ------------------------------------------------------------------ */
+
 /* Scoped styles                                                       */
-/* ------------------------------------------------------------------ */
+
 
 const css = `
 @media (max-width:767px){.evx-side-wheel{display:none!important}.evx-orbit{display:none!important}.evx-float{animation:none!important}}
@@ -320,9 +320,9 @@ function getEventCategoryLabel(value: string) {
   return { label: value, kind: "other" as const };
 }
 
-/* ------------------------------------------------------------------ */
+
 /* Mobile-only description (text clamps, tap to expand)                */
-/* ------------------------------------------------------------------ */
+
 
 function MobileDescription({ text, accent }: { text: string; accent: string }) {
   const [open, setOpen] = useState(false);
@@ -332,7 +332,7 @@ function MobileDescription({ text, accent }: { text: string; accent: string }) {
   return (
     <div>
       <div
-        className="space-y-2 text-[14px] leading-[1.65] text-[#F5F0DE]/90 [overflow-wrap:anywhere]"
+        className="space-y-2 font-body text-[15px] leading-[1.65] text-[#F5F0DE]/90 [overflow-wrap:anywhere]"
         style={
           !open && long
             ? {
@@ -345,7 +345,7 @@ function MobileDescription({ text, accent }: { text: string; accent: string }) {
         }
       >
         {paragraphs.map((paragraph, i) => (
-          <p key={i} className="m-0 whitespace-pre-line font-pixel">
+          <p key={i} className="m-0 whitespace-pre-line">
             {paragraph}
           </p>
         ))}
@@ -355,7 +355,7 @@ function MobileDescription({ text, accent }: { text: string; accent: string }) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="mt-1 inline-flex min-h-9 cursor-pointer items-center border-0 bg-transparent p-0 text-[13px] underline underline-offset-4 font-cta"
+          className="mt-1 inline-flex min-h-9 cursor-pointer items-center border-0 bg-transparent p-0 text-[13px] underline underline-offset-4 font-body"
           style={{ color: accent }}
         >
           {open ? "Show less" : "Read more"}
@@ -365,9 +365,9 @@ function MobileDescription({ text, accent }: { text: string; accent: string }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
+
 /* Component                                                           */
-/* ------------------------------------------------------------------ */
+
 
 export default function Events() {
   const rootRef = useRef<HTMLElement>(null);
@@ -1049,7 +1049,7 @@ export default function Events() {
                       {event.name}
                     </h2>
 
-                    <p className="m-0 text-[13px] italic leading-[1.55] text-[#F5F0DE]/70">
+                    <p className="m-0 font-body text-sm leading-relaxed text-[#F5F0DE]/80">
                       {event.tagline}
                     </p>
 
@@ -1110,11 +1110,11 @@ export default function Events() {
                     {event.name}
                   </h2>
 
-                  <p className="mt-4 max-w-[52ch] text-[13px] italic leading-[1.65] text-[#F5F0DE]/65 min-[900px]:mt-6 min-[900px]:text-[14px]">
+                  <p className="mt-4 max-w-[52ch] font-body text-sm leading-relaxed text-[#F5F0DE]/80 min-[900px]:mt-6 min-[900px]:text-base">
                     {event.tagline}
                   </p>
 
-                  <div className="mt-4 max-w-[52ch] space-y-2 text-[13px] leading-[1.7] text-[#F5F0DE]/85 [overflow-wrap:anywhere] min-[900px]:mt-5 min-[900px]:space-y-4 min-[900px]:text-[15px] min-[900px]:leading-[1.85]">
+                  <div className="mt-4 max-w-[52ch] space-y-2 font-body text-[15px] leading-[1.7] text-[#F5F0DE]/90 [overflow-wrap:anywhere] min-[900px]:mt-5 min-[900px]:space-y-4 min-[900px]:text-[17px] min-[900px]:leading-[1.75]">
                     {event.description.split(/\n\s*\n/).map((paragraph, paragraphIndex) => (
                       <p key={`${event.id}-${paragraphIndex}`} className="whitespace-pre-line">
                         {paragraph}

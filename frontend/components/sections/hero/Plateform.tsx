@@ -90,7 +90,7 @@ export default function Platform() {
                 "var(--font-gotham-bold, var(--font-sans, Arial))",
             }}
           >
-            TechXetra 2026 Platform
+            TechXetra 2027 Platform
           </p>
 
           <h2

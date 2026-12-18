@@ -37,6 +37,7 @@
 }
 .stage {
   position: relative;
+  mask-image: linear-gradient(transparent, black min(6vw, 70px));
   display: flex;
   align-items: center;
   width: min(100%, 1800px);
@@ -55,15 +56,16 @@
   align-items: center;
   gap: clamp(14px, 1.6vw, 28px);
   margin-bottom: clamp(24px, 2.4vw, 40px);
-  font: 400 clamp(30px, 4.3vw, 76px)/1.1 var(--font-pixel), monospace;
+  font: 400 clamp(30px, 4.3vw, 76px)/1.1 var(--font-roboto), monospace;
   text-transform: uppercase;
   color: var(--accent);
   transition: color .5s;
 }
-.name img {
-  width: clamp(80px, 9vw, 144px);
-  height: auto;
-  filter: drop-shadow(0 0 20px rgb(var(--aura) / .24));
+.logo {
+  width: clamp(92px, 10vw, 160px);
+  aspect-ratio: 1;
+  margin: -1.5%;
+  flex-shrink: 0;
 }
 .intro {
   font: 600 clamp(18px, 1.55vw, 28px)/1.48 var(--font-gotham-book), sans-serif;
@@ -133,83 +135,33 @@
   bottom: 0;
   right: 0;
 }
-.orbit {
+.chart {
   position: absolute;
-  width: 61%;
-  height: 25%;
-  left: 40%;
-  top: 20%;
-  border: 1px solid #adceff59;
-  border-radius: 50%;
-  transform: rotate(-23deg);
+  inset: 0;
+  width: 100%;
   pointer-events: none;
-  transition: transform 1s;
+  background: radial-gradient(ellipse 39% 29% at 69% 34%, rgb(var(--aura) / .33), transparent),
+    radial-gradient(ellipse 42% 31% at 68% 29%, #156ae488, transparent);
 }
-.orbit::before {
-  content: "";
+.chart circle { fill: #fff; filter: drop-shadow(0 0 5px #bcdeff); }
+.polaris {
   position: absolute;
-  inset: -12% 4%;
-  border: 1px dashed #b2d1ff40;
+  width: clamp(48px, 8%, 104px);
+  left: 68.5%;
+  top: 25%;
+  translate: -50% -50%;
+  color: var(--accent);
   border-radius: 50%;
-  transform: rotate(7deg);
-}
-.orbit svg {
-  position: absolute;
-  width: 10%;
-  left: 11%;
-  top: 1%;
-  transform: rotate(-12deg);
-  filter: drop-shadow(0 0 8px #77adff70);
-}
-.orbit i {
-  position: absolute;
-  left: 75%;
-  top: 5%;
-  width: 5%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 20% 65%, #243866, #070f2b 58%, #c2d2ff 79%);
-  box-shadow: -2px 2px 5px #e6efff6b;
-}
-.moon {
-  position: absolute;
-  left: 55.5%;
-  top: 12%;
-  width: 31%;
-  aspect-ratio: 1;
   cursor: pointer;
-  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 4%, var(--accent) 9%, rgb(var(--aura) / .32) 25%, transparent 90%);
+  transition: color .6s;
 }
-.moon span {
+.polaris svg {
   display: block;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-  background: linear-gradient(160deg, #fffceb, transparent 44%, rgb(var(--aura)) 90%), var(--accent);
-  box-shadow: 0 0 30px rgb(var(--aura) / .36), 0 0 120px 35px rgb(var(--aura) / .2);
-  transition: background-color .85s, box-shadow .7s;
+  width: 100%;
+  filter: drop-shadow(0 0 3px currentColor);
+  mask-image: radial-gradient(closest-side, black 12%, transparent 92%);
 }
-.moon span::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, transparent 0 3px, #1a112f17 3px 4px);
-  mask-image: linear-gradient(transparent, black 74%);
-}
-.moon span::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  inset: -1%;
-  background: linear-gradient(160deg, #10224a, #192042);
-  transform: translate(105%, -38%);
-  transition: transform 1s cubic-bezier(.22,.7,.19,1);
-}
-.about[data-sky="people"] .moon span::after { transform: translate(50%,-21%); }
-.about[data-sky="exodus"] .moon span::after { transform: translate(7%,4%); }
-.about[data-sky="people"] .orbit { transform: rotate(-5deg); }
-.about[data-sky="exodus"] .orbit { transform: rotate(-36deg); }
 .print {
   position: absolute;
   inset: auto 0 0;
@@ -238,8 +190,8 @@
   78% { transform: scale(.97,1.04); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .name:is(:hover,:active) img,
-  .moon:is(:hover,:focus-visible,:active) span,
+  .name:is(:hover,:active) .logo,
+  .polaris:is(:hover,:focus-visible,:active) svg,
   .route button:is(:hover,:focus-visible,:active) span { animation: jelly .76s both; }
   .route button { transition: color .25s, translate .4s var(--spring); }
   .route button:hover { translate: 0 -4px; }
@@ -260,7 +212,7 @@
   .stage { display: block; padding: 74px 0 0; }
   .story { width: min(87%, 500px); margin: auto; }
   .name { font-size: min(8.6vw, 48px); }
-  .name img { width: min(22vw, 108px); }
+  .logo { width: min(26vw, 128px); }
   .intro { font-size: clamp(17px,4vw,21px); }
   .route { width: 100%; justify-content: space-between; gap: 0; }
   .route button { width: 33.33%; text-align: left; }

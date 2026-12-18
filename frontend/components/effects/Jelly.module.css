@@ -1,0 +1,29 @@
+span.word { display: inline-block; }
+.word { cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .word { pointer-events: auto; }
+  .word[data-jelly] {
+    animation: jelly .76s ease-out;
+  }
+  .word[data-jelly-word="compact"][data-jelly] {
+    animation: compactJelly 360ms ease-out;
+  }
+}
+@keyframes jelly {
+  0%, 100% { scale: 1; }
+  17% { scale: 1.095 .81; }
+  35% { scale: .93 1.16; }
+  52% { scale: 1.055 .9; }
+  69% { scale: .97 1.06; }
+  84% { scale: 1.014 .975; }
+  94% { scale: .995 1.01; }
+}
+
+@keyframes compactJelly {
+  0%, 100% { scale: 1; }
+  20% { scale: 1.065 .86; }
+  43% { scale: .955 1.095; }
+  66% { scale: 1.025 .955; }
+  84% { scale: .99 1.015; }
+}

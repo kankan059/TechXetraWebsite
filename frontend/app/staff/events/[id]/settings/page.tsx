@@ -160,7 +160,7 @@ export default function StaffEventSettingsPage({
       const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
       const isLead =
         Boolean(dash?.staff.some((s) => s.user_id === currentUser.id && s.role === "LEAD")) ||
-        currentUser.role === "LEAD";
+        currentUser.role === "LEAD" || currentUser.role === "EVENT_LEAD";
 
       if (!isSuperAdmin && !isLead) {
         throw new Error(
@@ -326,7 +326,7 @@ export default function StaffEventSettingsPage({
 
   const isLeadOrAdmin =
     user?.role === "SUPER_ADMIN" ||
-    user?.role === "LEAD" ||
+    (user?.role === "LEAD" || user?.role === "EVENT_LEAD") ||
     dashboard?.staff.some((s) => s.user_id === user?.id && s.role === "LEAD");
 
   if (!loading && error && error.includes("Access Restricted")) {

@@ -15,7 +15,7 @@ export const platformPortals: PlatformPortal[] = [
     eyebrow: "ACCESS",
     title: "Festival Gate Pass",
     description:
-      "Your entry point to TechXetra 2026. Get your pass and prepare for the experience.",
+      "Your entry point to TechXetra 2027. Get your pass and prepare for the experience.",
     href: "/checkout",
     accent: "#53d8ff",
     number: "01",

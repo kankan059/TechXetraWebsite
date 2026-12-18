@@ -7,12 +7,14 @@ import { createPortal } from "react-dom";
 
 interface Media {
   id: string;
+  activityId?: string; // Shared by photos belonging to the same activity
   src: string; // image url, also used as poster when a video is set
   video?: string; // optional video url
   width: number;
   height: number;
   title: string; // performer name or event name
-  year: number;
+  year?: number;
+  thumbnailSrc?: string;
 }
 
 const PERFORMERS: Media[] = [
@@ -38,8 +40,34 @@ const PERFORMERS: Media[] = [
   { id: "p12", src: "https://picsum.photos/seed/artist-12/900/1200", width: 900, height: 1200, title: "Tara Bose", year: 2022 },
 ];
 
+function socialPlayer(source: string) {
+  if (!source.startsWith("https://") || !URL.canParse(source)) return;
+  const url = new URL(source);
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (host === "youtube.com" || host === "youtu.be") {
+    const id = host === "youtu.be" ? parts[0] : url.searchParams.get("v") ??
+      (["shorts", "embed", "live"].includes(parts[0]) ? parts[1] : "");
+    if (id && /^[\w-]{11}$/.test(id)) {
+      return { name: "YouTube", embed: `https://www.youtube.com/embed/${id}`, image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+    }
+  }
+  if (host === "instagram.com" && ["p", "reel", "reels", "tv"].includes(parts[0]) && /^[\w-]+$/.test(parts[1] ?? "")) {
+    return { name: "Instagram", embed: `https://www.instagram.com/${parts[0] === "reels" ? "reel" : parts[0]}/${parts[1]}/embed/` };
+  }
+  if (host === "facebook.com" || host === "fb.watch") {
+    return { name: "Facebook", embed: `https://www.facebook.com/plugins/video.php?show_text=false&href=${encodeURIComponent(url.href)}` };
+  }
+}
+
+function videoSource(item: Media) {
+  if (item.video || socialPlayer(item.src)) return item.video || item.src;
+  return (/\.(mp4|webm|m4v|ogg|ogv)(?:[?#]|$)/i.test(item.src) ? item.src : undefined);
+}
+
+// For a video card, use the direct clip URL as src; for a custom poster, use src plus video.
 const PHOTOS: Media[] = [
-  { id: "e1", src: "https://picsum.photos/seed/photo-1/1600/1000", width: 1600, height: 1000, title: "Main hall, opening session", year: 2025 },
+  { id: "e1", src: "https://i.postimg.cc/JzScn7QD/Screenshot-2027-12-14-001009.png",video: "https://www.facebook.com/share/v/1CgtKsy47E/https://www.facebook.com/share/v/1CgtKsy47E/", width: 560, height: 314, title: "Garba Night", year: 2027 },
   { id: "e2", src: "https://picsum.photos/seed/photo-2/900/1200", width: 900, height: 1200, title: "Robotics finals", year: 2025 },
   { id: "e3", src: "https://picsum.photos/seed/photo-3/1400/1050", width: 1400, height: 1050, title: "Prize distribution", year: 2024 },
   { id: "e4", src: "https://picsum.photos/seed/photo-4/900/1200", width: 900, height: 1200, title: "Workshop session", year: 2024 },
@@ -51,8 +79,35 @@ const PHOTOS: Media[] = [
   { id: "e10", src: "https://picsum.photos/seed/photo-10/900/1200", width: 900, height: 1200, title: "Organising team", year: 2022 },
   { id: "e11", src: "https://picsum.photos/seed/photo-11/1400/1050", width: 1400, height: 1050, title: "Telescope corner", year: 2022 },
   { id: "e12", src: "https://picsum.photos/seed/photo-12/900/1200", width: 900, height: 1200, title: "Closing evening", year: 2022 },
+  {id: "e13",
+    src: "https://picsum.photos/seed/artist-6/1600/900",
+    video: "https://youtu.be/rNJIrHh1ABs?si=gLIY0VNVUlDfzj1M",
+    width: 1600,
+    height: 900,
+    title: "Rhythm House",
+    year: 2023,}
 ];
 
+function latestAlbums(photos: Media[]) {
+  const albums = new Map<string, Media[]>();
+  for (const photo of [...photos].sort((a, b) => (b.year ?? 0) - (a.year ?? 0))) {
+    const id = photo.activityId ?? photo.id;
+    const album = albums.get(id);
+    if (album) album.push(photo);
+    else albums.set(id, [photo]);
+  }
+  return Array.from(albums.values());
+}
+
+const recentActivities = latestAlbums(PHOTOS);
+
+/* How each print hangs: tilt, bend, stagger, tape angle, entry offset, parallax depth. */
+const POSES = [
+  { rz: "-3.5deg", by: "7deg", mt: "0px", tr: "-4deg", fx: "-110px", fr: "-12deg", p: "26px" },
+  { rz: "2deg", by: "0deg", mt: "46px", tr: "3deg", fx: "0px", fr: "5deg", p: "54px" },
+  { rz: "-1.8deg", by: "-7deg", mt: "14px", tr: "-2deg", fx: "110px", fr: "12deg", p: "18px" },
+];
+const recentCovers = recentActivities.map(([cover]) => cover);
 
 const WORLDS = [
   {
@@ -60,11 +115,11 @@ const WORLDS = [
     image: "radial-gradient(ellipse at 74% 46%, rgba(139,92,246,0.36) 0%, transparent 70%)",
   },
   {
-    background: "#07170f",
+    background: "#05081a",
     image:
-      "radial-gradient(ellipse 60% 55% at 16% 40%, rgba(74,222,128,0.30), transparent 70%)," +
-      "radial-gradient(ellipse 55% 50% at 86% 28%, rgba(250,204,21,0.28), transparent 70%)," +
-      "radial-gradient(ellipse 60% 45% at 52% 98%, rgba(248,113,113,0.24), transparent 72%)",
+      "radial-gradient(ellipse 60% 55% at 16% 40%, rgba(45,105,228,0.24), transparent 70%)," +
+      "radial-gradient(ellipse 55% 50% at 86% 28%, rgba(112,83,216,0.22), transparent 70%)," +
+      "radial-gradient(ellipse 60% 45% at 52% 98%, rgba(32,53,138,0.16), transparent 72%)",
   },
 ];
 
@@ -83,10 +138,10 @@ const SECTION_VARS: SectionStyles[] = [
     "--g2": "#A78BFA",
   },
   {
-    "--accent": "#FFD166",
-    "--soft": "rgba(250,204,21,0.30)",
-    "--g1": "#FFE08A",
-    "--g2": "#6EE7A8",
+    "--accent": "#88DFFF",
+    "--soft": "rgba(110,170,255,0.24)",
+    "--g1": "#D2F6FF",
+    "--g2": "#AC9CFF",
   },
 ];
 
@@ -382,6 +437,83 @@ const CSS = `
 @media (min-width:600px){.eyebrow{font-size:11px}.tag{font-size:12px;margin-top:44px}}
 @media (min-width:900px){.eyebrow{font-size:12px}.tag{font-size:14px}}
 
+/* ---------- recent activities: pinned prints, tilted and bent, fanned in on scroll ---------- */
+.gn-activities{position:relative;width:min(92%,1180px);margin:auto;padding-block:clamp(64px,9vw,120px);scroll-margin-top:80px}
+.gn-activities h2{display:flex;align-items:center;gap:.4em;margin:0 0 clamp(34px,5vw,64px);
+  font-size:clamp(2.8rem,6vw,5.8rem);line-height:1.1;font-weight:400}
+.gn-activities h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#cfbfd18c,transparent)}
+.gn-act-thread{position:absolute;left:0;right:0;top:34%;width:100%;height:120px;pointer-events:none;opacity:0;transition:opacity 1.2s ease .4s}
+.in .gn-act-thread{opacity:.7}
+.gn-activity-grid[data-expanded="false"] > :nth-child(n+7){display:none}
+.gn-more{position:relative;display:block;margin:1rem auto 0;padding:.7rem 1.6rem;border:1px solid #cdbbff88;border-radius:999px;background:#221832;color:#fff;cursor:pointer}
+.gn-more:focus-visible{outline:2px solid #cdbbff;outline-offset:4px}
+@media (min-width:761px){.gn-more-mobile{display:none}}
+@media (max-width:760px){.gn-activity-grid[data-expanded="false"] > :nth-child(n+3){display:none}}
+.gn-activity-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3.4vw,46px);align-items:start;padding-bottom:30px}
+.gn-act-par{perspective:1200px}
+.gn .gn-activity{position:relative;display:flex;flex-direction:column;width:100%;min-width:0;margin-top:var(--mt,0);padding:10px 10px 0;border:0;
+  text-align:left;color:#241c29;cursor:zoom-in;border-radius:3px 3px 8px 3px;
+  background:linear-gradient(160deg,#f1eadb,#ddd3ba);
+  box-shadow:inset 0 1px 0 #fff9,0 26px 38px -18px rgba(0,0,0,.85),0 3px 6px rgba(0,0,0,.3);
+  transform-origin:50% 0;transform:rotate(var(--rz,0deg)) rotateY(var(--by,0deg));
+  transition:transform .5s var(--soft-e),box-shadow .5s ease}
+.gn-activity::after{content:"";position:absolute;right:0;bottom:0;width:38px;height:38px;border-radius:0 0 8px 0;pointer-events:none;
+  background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.22) 50%,#c9bd9f 54%,#e9e1cb 100%);box-shadow:-3px -3px 6px -3px rgba(0,0,0,.25)}
+.gn-tape{position:absolute;z-index:2;top:-13px;left:50%;width:86px;height:25px;transform:translateX(-50%) rotate(var(--tr,-3deg));
+  background:linear-gradient(180deg,rgba(190,172,255,.78),rgba(150,130,235,.6));
+  clip-path:polygon(0 0,100% 0,97% 25%,100% 50%,97% 75%,100% 100%,0 100%,3% 75%,0 50%,3% 25%)}
+.gn-activity-print{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:4/4.5;background:#392e3b}
+.gn-activity-print::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(96deg,rgba(255,255,255,.24) 0%,transparent 24%,transparent 58%,rgba(0,0,0,.36) 100%)}
+.gn-activity img{display:block;width:100%;height:100%;object-fit:cover}
+.gn-album-size{position:absolute;z-index:1;right:8px;bottom:8px;padding:.25em .65em;border-radius:999px;font-size:.74rem;background:#120a22ee;color:#f1e9ff}
+.gn-activity-caption{display:flex;flex-direction:column;gap:5px;padding:clamp(12px,1.6vw,20px) 6px clamp(16px,2vw,26px)}
+.gn-activity time{color:#6a4f86;font-size:.76rem;letter-spacing:.14em}
+.gn-activity strong{font-size:clamp(1.05rem,1.9vw,1.55rem);font-weight:400;line-height:1.18}
+.gn-activity:focus-visible{outline:2px solid #cdbbff;outline-offset:4px}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .gn-activity:hover{transform:translateY(-10px) rotate(0deg) rotateY(0deg);box-shadow:inset 0 1px 0 #fff9,0 38px 50px -20px rgba(120,90,220,.55),0 3px 6px rgba(0,0,0,.3)}
+}
+@media (max-width:760px){
+  .gn-activity-grid{grid-template-columns:minmax(0,1fr);gap:40px;max-width:430px;margin-inline:auto}
+  .gn .gn-activity{margin-top:0}
+  .gn-act-slot:nth-child(even){--fx:80px;--fr:9deg}
+  .gn-act-slot:nth-child(odd){--fx:-80px;--fr:-9deg}
+  .gn-act-thread{display:none}
+}
+
+/* scroll motion: native scroll timelines, no JS per frame */
+@keyframes gn-fan{from{opacity:0;transform:translate3d(var(--fx,0),110px,0) rotate(var(--fr,0deg)) scale(.8)}}
+@keyframes gn-par{from{transform:translate3d(0,var(--p,24px),0)}to{transform:translate3d(0,calc(var(--p,24px) * -1),0)}}
+@keyframes gn-title{from{clip-path:inset(0 100% 0 0);opacity:.2;transform:translate3d(-30px,0,0)}to{clip-path:inset(0 0 0 0);opacity:1;transform:none}}
+@keyframes gn-lay{from{opacity:.25;transform:perspective(1400px) rotateX(9deg) translate3d(0,50px,0) scale(.95)}}
+@media (prefers-reduced-motion:no-preference){
+  .artist-layout.in .artist-copy{animation:gn-letter-in .6s var(--soft-e) backwards}
+  .artist-layout.in .artist-stage{animation:gn-tape-in .76s var(--soft-e) .06s backwards}
+}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .artist-layout{animation:gn-lay linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+    .gn-activities h2{animation:gn-title linear both;animation-timeline:view();animation-range:entry 5% entry 75%}
+    .gn-act-slot{animation:gn-fan linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+    .gn-act-slot:nth-child(2){animation-range:entry 10% entry 95%}
+    .gn-act-slot:nth-child(3){animation-range:entry 20% entry 100%}
+    .gn-act-par{animation:gn-par linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+    .gn-activity-print img{animation:gn-film-pan linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+  }
+}
+@supports not (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .gn-activities.in .gn-act-slot{animation:gn-fan .8s var(--soft-e) backwards;animation-delay:calc(var(--n,0) * .12s)}
+    .gn-activities.in h2{animation:gn-title .7s var(--soft-e) backwards}
+  }
+}
+@keyframes gn-film-pan{from{transform:scale(1.1) translateY(-3%)}to{transform:scale(1.1) translateY(3%)}}
+@keyframes gn-letter-in { from { opacity: 0; transform: translateY(18px) } }
+@keyframes gn-tape-in { from { opacity: 0; transform: translate3d(22px,12px,0) rotate(3deg) } }
+@keyframes gn-rule-in { from { transform: scaleX(0) } }
+@keyframes gn-print-in { from { opacity: 0; transform: translateY(20px) rotate(-1.5deg) } }
+
 /* ---------- section scaffold ---------- */
 .sec{position:relative;padding:clamp(70px,10vw,130px) 0 clamp(30px,5vw,70px)}
 .hd{position:relative;text-align:center;padding:0 20px}
@@ -405,51 +537,106 @@ const CSS = `
 .in .gn-fig path{animation:gn-draw 2.4s ease forwards;animation-delay:calc(var(--i)*.15s + .2s)}
 .in .gn-fig circle{animation:gn-pop .6s var(--soft-e) forwards;animation-delay:calc(var(--i)*.1s + .2s)}
 
-/* ---------- past performers ---------- */
-.fc-wrap{position:relative;margin-top:clamp(40px,5vw,70px);--cw:min(250px,56vw);--step:calc(var(--cw) + 22px);height:calc(var(--cw)*4/3)}
-.fc-fig{position:absolute;left:50%;top:50%;width:calc(var(--cw)*2.9);height:calc(var(--cw)*2.9);transform:translate(-50%,-50%);pointer-events:none}
-.fc-glow{position:absolute;left:50%;top:50%;width:calc(var(--cw)*2.1);height:calc(var(--cw)*2.1);margin:calc(var(--cw)*-1.05) 0 0 calc(var(--cw)*-1.05);
-  background:radial-gradient(closest-side,var(--soft),transparent);pointer-events:none;animation:gn-glow 6s ease-in-out infinite alternate}
-.fc-stage{position:absolute;left:0;right:0;top:-70px;bottom:-70px;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
-.fc{position:absolute;left:50%;top:70px;width:var(--cw);height:calc(100% - 140px);margin-left:calc(var(--cw)/-2);padding:0;border:0;cursor:pointer;
-  border-radius:20px;overflow:hidden;background:#0b0820;box-shadow:0 0 0 1px rgba(190,175,255,.16);
-  transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(.84);opacity:.5;
-  transition:transform .7s var(--soft-e),opacity .6s ease,box-shadow .5s;will-change:transform,opacity}
-.fc.two{opacity:.22;transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(.72)}
-.fc.gone{opacity:0;pointer-events:none;transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(.64)}
-.fc.on{transform:perspective(1100px) translate3d(0,0,0) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1);opacity:1;
-  box-shadow:0 0 0 1px var(--accent),0 40px 90px -40px var(--soft),0 0 60px -10px var(--soft)}
-.fc.on[data-tilt]{transition:transform .14s linear,opacity .6s ease,box-shadow .5s}
-.fc::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;
-  background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.2),transparent 62%)}
-@media (hover:hover){.fc.on:hover::before{opacity:1}}
-.fc img{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none}
-.fc .cover{object-fit:cover;transition:transform 7s ease-out}
-.fc.on .cover,.fc.on .fit{transform:scale(1.07)}
-.fc .fit{object-fit:contain;transition:transform 7s ease-out}
-.fc .bg{object-fit:cover;transform:scale(1.25);filter:blur(22px) brightness(.55)}
-.fc-cap{position:absolute;left:0;right:0;bottom:0;padding:56px 16px 16px;text-align:left;z-index:2;
-  background:linear-gradient(180deg,transparent,rgba(5,3,16,.9) 70%)}
-.fc-cap b{display:block;font-size:15px;font-weight:600;letter-spacing:.01em;line-height:1.25}
-.fc-cap span{display:block;margin-top:4px;font-size:12px;letter-spacing:.2em;color:var(--accent)}
-.fc.on .fc-cap b,.fc.on .fc-cap span{animation:gn-cap .7s var(--soft-e) both}
-.fc.on .fc-cap span{animation-delay:.08s}
-.fc:focus-visible,.nv:focus-visible,.mq-t:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.nv{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
-  background:rgba(14,10,34,.88);border:1px solid rgba(255,255,255,.16);transition:background .25s,border-color .25s;z-index:3}
-.nv:hover{background:var(--soft);border-color:var(--accent)}
-.nv svg,.vw-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nv.l{left:max(8px,calc(50% - var(--step)*2 - var(--cw)/2 - 40px))}
-.nv.r{right:max(8px,calc(50% - var(--step)*2 - var(--cw)/2 - 40px))}
-@media (max-width:1000px){
-  .fc-wrap{margin-bottom:88px}
-  .nv{top:auto;bottom:-72px;margin-top:0}
-  .nv.l{left:calc(50% - 58px)}.nv.r{right:auto;left:calc(50% + 10px)}
+/* ---------- past performers: editorial lineup, chamfered portrait, a star figure per artist ---------- */
+#gallery-artists{--gallery-nav:80px;padding:0;scroll-margin-top:var(--gallery-nav)}
+.artist-viewport{display:grid;align-items:center;min-height:calc(100svh - var(--gallery-nav));padding-block:clamp(12px,2vh,24px)}
+@media(max-width:639px){#gallery-artists{--gallery-nav:68px}}
+.artist-layout{width:min(92%,1180px);margin:auto;position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;
+  border:1px solid rgba(175,153,202,.3);border-radius:clamp(16px,2vw,28px) clamp(36px,5vw,68px) 18px 18px;
+  background:radial-gradient(ellipse 55% 70% at 76% 34%,rgba(139,92,246,.24),transparent 70%),linear-gradient(160deg,rgba(26,15,44,.88),rgba(7,4,18,.95))}
+.artist-sleeve{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(12px,3cqw,40px);
+  padding:clamp(12px,2.2svh,26px) clamp(22px,5cqw,64px) 10px}
+.artist-copy{position:relative;z-index:1;min-width:0}
+.artist-fig{position:absolute;z-index:-1;left:0;bottom:86%;width:min(40%,140px);pointer-events:none;opacity:.32}
+.artist-fig svg{display:block;width:100%;height:auto}
+.artist-copy h2{display:flex;align-items:center;gap:.8em;color:#d9c7ff;margin:0;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+.artist-copy h2::before{content:"";width:2em;height:1px;background:linear-gradient(90deg,transparent,#cdbbff)}
+.artist-name{margin:.3em 0 .22em;font-size:clamp(3rem,10cqw,7rem);line-height:.98;font-weight:400;letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance;
+  background:linear-gradient(180deg,#fff 8%,#dcd0f7 58%,#8f7fc2 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:gn-cap .45s ease both}
+.artist-year{display:inline-block;margin:.65em 0 0;color:#dbcaef;font-size:.95rem;letter-spacing:.16em;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+  .artist-year{animation:gn-year-in .4s var(--soft-e) both}
 }
-.play{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;background:rgba(5,7,18,.65);border:1px solid rgba(255,255,255,.4);z-index:3}
-.play::after{content:"";position:absolute;left:13px;top:8px;border-style:solid;border-width:7px 0 7px 10px;border-color:transparent transparent transparent #fff}
+@keyframes gn-year-in{from{opacity:0;transform:translateY(.25em)}}
+
+.artist-stage{position:relative;display:grid;place-items:center;padding:clamp(10px,2cqw,26px) clamp(10px,2cqw,26px) clamp(10px,2cqw,26px) clamp(26px,4cqw,44px);min-width:0}
+.artist-float{position:relative;z-index:1;width:min(100%,370px,34svh);perspective:1100px}
+.artist-glow{position:absolute;z-index:-1;inset:8% -8%;pointer-events:none;background:radial-gradient(closest-side,rgba(139,92,246,.42),transparent 75%)}
+.artist-side{position:absolute;z-index:2;left:-26px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;white-space:nowrap;
+  font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;color:rgba(222,210,255,.7)}
+.artist-side::after{content:"";display:inline-block;width:1px;height:46px;margin-block-end:14px;background:linear-gradient(180deg,transparent,#cdbbff)}
+.gn .artist-frame{position:relative;display:block;width:100%;aspect-ratio:3/4;padding:2px;border:0;cursor:zoom-in;
+  background:linear-gradient(150deg,#eee6ff,#8f7bf0 45%,#4f43b8);
+  clip-path:polygon(44px 0,100% 0,100% calc(100% - 44px),calc(100% - 44px) 100%,0 100%,0 44px);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--soft-e)}
+.artist-photo{position:absolute;inset:2px;overflow:hidden;background:#150c28;clip-path:polygon(43px 0,100% 0,100% calc(100% - 43px),calc(100% - 43px) 100%,0 100%,0 43px)}
+.artist-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:gn-reveal .8s var(--soft-e) both;transition:transform .9s var(--ease)}
+.artist-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 77%,rgba(12,6,26,.22))}
+.artist-sheen{position:absolute;inset:0;pointer-events:none;opacity:var(--live,0);transition:opacity .35s ease;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.2),transparent 70%)}
+.artist-brk{position:absolute;width:20px;height:20px;border:0 solid #efe7ff;opacity:.85;pointer-events:none}
+.artist-brk.a{top:12px;right:12px;border-top-width:2px;border-right-width:2px}
+.artist-brk.b{bottom:12px;left:12px;border-bottom-width:2px;border-left-width:2px}
+.artist-play{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.5em;padding:.55em 1.1em .55em .8em;border-radius:999px;
+  background:rgba(14,8,30,.78);border:1px solid rgba(255,255,255,.25);font-size:.8rem;color:#fff}
+.artist-play svg{width:13px;height:13px;fill:currentColor}
+@media(hover:hover){.artist-frame:hover .artist-photo img{transform:scale(1.05)}}
+
+/* lineup rail: tall portraits that light up when chosen, with a progress line */
+.artist-rail{position:relative;z-index:1;display:flex;align-items:center;gap:clamp(6px,1.4cqw,14px);padding:clamp(6px,1.4cqw,14px) clamp(12px,3cqw,36px) 0}
+.gn .artist-arrow{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer;color:#efe7ff;
+  background:rgba(139,92,246,.16);border:1px solid rgba(205,187,255,.3);transition:background .25s ease}
+.gn .artist-arrow:hover{background:rgba(139,92,246,.42)}
+.artist-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.artist-track{position:relative;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;padding:10px 6px 8px}
+.artist-track::-webkit-scrollbar{display:none}
+.artist-chain{display:flex;align-items:flex-end;gap:10px;width:max-content;margin-inline:auto}
+.gn .artist-node{position:relative;flex:none;width:clamp(44px,5cqw,56px);height:clamp(46px,8svh,68px);padding:0;border-radius:12px;overflow:hidden;cursor:pointer;scroll-snap-align:center;
+  border:1px solid rgba(205,187,255,.28);background:#1b1030;transform:translateY(0);
+  transition:transform .45s var(--soft-e),border-color .3s ease,box-shadow .3s ease}
+.artist-node img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:grayscale(.8) brightness(.62);transition:filter .4s ease}
+.artist-node i{position:absolute;left:0;right:0;bottom:0;padding:10px 0 4px;font-style:normal;font-size:.6rem;letter-spacing:.1em;text-align:center;color:#f1eaff;
+  background:linear-gradient(180deg,transparent,rgba(8,4,18,.85))}
+@media(hover:hover){.gn .artist-node:hover img{filter:none}}
+.gn .artist-node[aria-current="true"]{transform:translateY(-5px);border-color:#efe7ff;box-shadow:0 14px 26px -10px rgba(167,139,250,.85)}
+.artist-node[aria-current="true"] img{filter:none}
+.artist-progress{position:relative;height:2px;margin:0 clamp(12px,3cqw,36px) clamp(14px,2.4cqw,24px);background:rgba(205,187,255,.16);border-radius:2px}
+.artist-progress i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--pg,0));transition:transform .55s var(--soft-e);
+  background:linear-gradient(90deg,#8f7bf0,#efe7ff);border-radius:2px;box-shadow:0 0 10px rgba(205,187,255,.8)}
+.artist-node:focus-visible,.artist-arrow:focus-visible,.artist-frame:focus-visible,.mq-t:focus-visible{outline:2px solid var(--accent,#cdbbff);outline-offset:3px}
+
+@container (max-width:700px){
+  .artist-sleeve{grid-template-columns:minmax(0,1fr);text-align:center;padding-bottom:0}
+  .artist-copy h2{justify-content:center}
+  .artist-fig{display:none}
+  .artist-name{font-size:clamp(2.6rem,13cqw,4.2rem)}
+  .artist-stage{padding-left:clamp(10px,2cqw,26px)}
+  .artist-side{display:none}
+  .artist-float{width:min(74%,240px,25svh)}
+  .artist-arrow{width:38px;height:38px}
+  .artist-node{width:48px;height:66px}
+}
+@keyframes gn-reveal{from{clip-path:inset(100% 0 0 0);transform:scale(1.14)}to{clip-path:inset(0);transform:scale(1)}}
+@media (max-height:680px) and (max-width:599px) {
+  .artist-sleeve{padding:12px 16px 0;gap:4px}
+  .artist-name{font-size:clamp(2rem,9cqw,3rem);margin:.12em 0}
+  .artist-stage{padding:6px}
+  .artist-float{width:min(70%,21svh)}
+  .gn .artist-node{height:46px}
+}
+@media (max-height:500px) and (min-width:600px) {
+  .artist-sleeve{grid-template-columns:1fr 1fr;text-align:left;padding:10px 24px 0}
+  .artist-copy h2{justify-content:start}
+  .artist-name{font-size:clamp(2.1rem,5vw,3.4rem);margin:.12em 0}
+  .artist-stage{padding:6px}
+  .artist-float{width:min(90%,28svh)}
+}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .artist-float{animation:gn-par linear both;animation-timeline:view();animation-range:cover 0% cover 100%;--p:8px}
+  }
+}
+@media(prefers-reduced-motion:reduce){.artist-name,.artist-photo img,.artist-float{animation:none!important}.artist-frame,.artist-progress i{transition:none}}
 
 /* ---------- past photos: three rows, each dragged on its own ---------- */
 .mq{position:relative;margin-top:clamp(40px,5vw,70px);--rh:clamp(150px,21vw,270px);--gap:12px;
@@ -497,12 +684,11 @@ const CSS = `
 
 /* ---------- pause looping animation when off screen ---------- */
 .gn[data-active="false"] .gn-orbit,
-.gn[data-active="false"] .cue-line i,
-.gn[data-active="false"] .fc-glow{animation-play-state:paused}
+.gn[data-active="false"] .cue-line i{animation-play-state:paused}
 
 @keyframes gn-orbit{to{transform:rotate(360deg)}}
-@keyframes gn-rise{from{opacity:0;transform:translate3d(0,34px,0)}to{opacity:1;transform:none}}
 @keyframes gn-cue{0%{transform:translateY(-110%)}100%{transform:translateY(210%)}}
+@keyframes gn-rise{from{opacity:0;transform:translate3d(0,34px,0)}to{opacity:1;transform:none}}
 @keyframes gn-glow{from{opacity:.55}to{opacity:1}}
 @keyframes gn-draw{to{stroke-dashoffset:0}}
 @keyframes gn-pop{to{opacity:1;transform:scale(1)}}
@@ -511,11 +697,13 @@ const CSS = `
 @keyframes gn-vwpop{from{opacity:0;transform:scale(.96) translate3d(0,14px,0)}to{opacity:1;transform:none}}
 
 @media (prefers-reduced-motion:reduce){
-  .gn-orbit,.cue-line i,.fc-glow,.hero-in>*{animation:none!important}
+  .gn-orbit,.cue-line i,.hero-in>*,.artist-name{animation:none!important}
+  .gn-activity,.gn-activity img{transition:none;transform:none}
+  .gn-act-slot,.gn-act-par,.gn-activities h2,.artist-layout{animation:none!important}
   .rv,.mq-t{opacity:1;transform:none;transition:none}
   .gn-fig path{stroke-dashoffset:0;animation:none!important}
   .gn-fig circle{opacity:1;transform:none;animation:none!important}
-  .fc,.fc .cover,.fc .fit,.fc-cap b,.fc-cap span,.vw,.vw-stage img,.vw-stage video{transition:none;animation:none}
+  .vw,.vw-stage img,.vw-stage video{transition:none;animation:none}
 }
 `;
 
@@ -538,8 +726,8 @@ function useInView(ref: React.RefObject<HTMLElement | null>, margin = "0px 0px -
     const el = ref.current;
     if (!el) return;
     if (!("IntersectionObserver" in window)) {
-      setSeen(true);
-      return;
+      const frame = requestAnimationFrame(() => setSeen(true));
+      return () => cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([e]) => {
@@ -566,99 +754,257 @@ const rnd = (seed: number) => {
 /*  Past performers                                                            */
 
 
+const PF_CSS = `
+.pf{width:min(90%,1240px);margin:auto;position:relative;isolation:isolate;--bounce:cubic-bezier(.2,1.55,.34,1)}
+.pf-card{display:grid;grid-template-columns:54% 1fr;align-items:center;column-gap:5%;row-gap:clamp(32px,6vh,68px)}
+.pf-scene{grid-area:1/1;width:min(100%,75svh);margin:auto;position:relative;perspective:1200px;isolation:isolate}
+.pf-float{width:72%;position:relative;margin-left:2%;perspective:1100px}
+.pf-halo{position:absolute;inset:-15% 33% -15% -15%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#485ffe4d,transparent 67%)}
+.pf-record{position:absolute;top:3%;left:43%;height:94%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#03020d 2%,#efeaff 2.4%,#977fff 3%,#63c7ff 13%,#9551e9 13.5%,#34256b 16%,transparent 16.5%),
+    repeating-radial-gradient(circle,#0006 0 1px,#cfddff15 1px 2px,transparent 2px 4px),
+    conic-gradient(from 18deg,#060916,#596189 10%,#131932 17%,#070711 28%,#39295b 38%,#101025 43%,#060916 50%,#596189 60%,#131932 67%,#070711 78%,#39295b 88%,#060916);
+  box-shadow:inset 0 0 0 3px #111327,inset 0 0 0 5px #abcfff59,0 14px 45px #0008,0 0 24px #656dffa1;
+  transition:translate .6s var(--bounce)}
+.gn .pf-frame{position:relative;display:block;width:100%;aspect-ratio:1;cursor:zoom-in;padding:5px;border:0;border-radius:5%;
+  background:linear-gradient(130deg,#d8faff,#8189c6 28%,#211d4c 68%,#e0c9ff);
+  box-shadow:0 25px 45px #030313a8;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotateZ(var(--rz,-6deg));transition:transform .32s ease-out}
+.pf-pic{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:4%;background:#11132c}
+.pf-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-sheen{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at var(--mx,10%) var(--my,0%),#ffffff35,transparent 53%);box-shadow:inset 0 1px 4px #fff5}
+.pf-stamp{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:10px;padding:18% 6% 5%;color:white;background:linear-gradient(transparent,#030514dc);font-size:clamp(12px,1.5vw,22px);letter-spacing:.04em}
+.pf-stamp::before{content:"";width:8px;height:8px;background:#89edff;box-shadow:0 0 10px #53baff;border-radius:50%}
+.pf-play{display:flex;align-items:center;gap:8px;position:absolute;bottom:6%;right:6%;background:#070d24cc;padding:8px 16px;border-radius:30px}
+.pf-play svg{width:14px;fill:white}
+.pf-copy{min-width:0;position:relative}
+.pf-copy h2{color:#92dfff;font-size:clamp(11px,1vw,16px);letter-spacing:.18em;text-transform:uppercase}
+.pf-name{font-family:var(--font-gotham-book),sans-serif;font-weight:700;font-size:clamp(46px,6vw,96px);letter-spacing:-.065em;line-height:1.02;margin:.32em 0;text-wrap:balance;overflow-wrap:anywhere;
+  background:linear-gradient(150deg,#fff 18%,#dedefe 54%,#b6a6ff 83%);background-clip:text;color:transparent}
+.pf-year{font-family:var(--font-gotham-book),sans-serif;display:flex;align-items:center;gap:14px;color:#c6cceb;letter-spacing:.15em}
+.pf-year::before{content:"";width:42px;height:1px;background:#9dcaff}
+.gn .pf-open{margin-top:clamp(22px,4vh,44px);padding:13px 22px;border-radius:40px;display:inline-flex;gap:16px;align-items:center;cursor:pointer;
+  font:600 14px var(--font-gotham-book),sans-serif;color:#09132b;background:linear-gradient(155deg,#cfffff,#77dbff 48%,#bd9aff);box-shadow:inset 0 2px 3px white,inset 0 -4px 7px #47339d66}
+.pf-open svg,.pf-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pf-rail{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,30px);min-width:0}
+.gn .pf-arrow{display:grid;place-items:center;flex:none;cursor:pointer;width:44px;height:44px;border-radius:50%;background:linear-gradient(#343763,#12152f);box-shadow:inset 0 2px 3px #fff3;border:1px solid #929bdd77}
+.pf-track{position:relative;overflow-x:auto;scrollbar-width:none;padding:12px 6px}
+.pf-chain{display:flex;gap:clamp(8px,1vw,14px);width:max-content}
+.gn .pf-node{cursor:pointer;width:clamp(44px,4.3vw,65px);aspect-ratio:1;border-radius:50%;padding:3px;border:2px solid transparent}
+.pf-node img{width:100%;height:100%;border-radius:50%;object-fit:cover;opacity:.6}
+.pf-node[aria-current=true]{border-color:#8ceaff;box-shadow:0 0 12px #629cff66}
+.pf-node:is(:hover,[aria-current=true]) img{opacity:1}
+.pf button:focus-visible{outline:2px solid #acfbff;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .pf-record{animation:pf-spin 24s linear infinite}
+  .pf:not(.in) .pf-record{animation-play-state:paused}
+  @keyframes pf-spin{to{rotate:360deg}}
+  .pf-pic img,.pf-name{animation:pf-show .46s var(--soft-e) both}
+  @keyframes pf-show{from{opacity:0;transform:translateY(8px) scale(.97)}}
+  .pf .pf-node,.pf .pf-open,.pf .pf-arrow{transition:transform .46s var(--bounce)}
+  .pf :is(.pf-node,.pf-open,.pf-arrow):hover{transform:translateY(-4px) scale(1.07)}
+  .pf button:active{scale:.95}
+  .pf-scene:hover .pf-record{translate:6% 0}
+}
+@media(max-width:740px){
+  .pf-card{grid-template-columns:100%;gap:24px}
+  .pf-scene{width:min(89%,46svh,390px);margin:auto}
+  .pf-copy{text-align:center}
+  .pf-name{font-size:clamp(34px,9vw,57px)}
+  .pf-year{justify-content:center;font-size:13px}
+  .pf-year::before{display:none}
+  .gn .pf-open{margin-top:16px;padding:11px 19px}
+  .pf-halo{inset:-10%}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .pf-card{grid-template-columns:48% 1fr;gap:16px}
+  .pf-scene{width:min(92%,64svh);margin:auto}
+  .pf-name{font-size:clamp(28px,4vw,42px)}
+  .gn .pf-open{margin-top:12px}
+}
+`;
+
 const Performers: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
   const n = PERFORMERS.length;
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLButtonElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const chainRef = useRef<HTMLDivElement | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const seen = useInView(wrapRef);
-  const [active, setActive] = useState(1);
-  const touchX = useRef<number | null>(null);
-  const go = useCallback((d: number) => setActive((a) => (a + d + n) % n), [n]);
+  const [active, setActive] = useState(0);
 
-  const tiltMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    el.setAttribute("data-tilt", "1");
-    el.style.setProperty("--ry", `${((px - 0.5) * 16).toFixed(2)}deg`);
-    el.style.setProperty("--rx", `${((0.5 - py) * 14).toFixed(2)}deg`);
-    el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-    el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+
+  const pick = (i: number) => {
+    if (i === active) return;
+
+    setActive(i);
   };
-  const tiltLeave = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const el = e.currentTarget;
-    el.removeAttribute("data-tilt");
-    el.style.setProperty("--rx", "0deg");
-    el.style.setProperty("--ry", "0deg");
-  };
+  const go = (d: number) => pick((active + d + n) % n);
+
+  const artist = PERFORMERS[active];
+  const previous = PERFORMERS[(active - 1 + n) % n];
+  const next = PERFORMERS[(active + 1) % n];
+
+  /* Keep the chosen thumbnail centred in the rail, without moving the page */
+  useEffect(() => {
+    const track = trackRef.current;
+    const node = chainRef.current?.children[active] as HTMLElement | undefined;
+    if (!track || !node) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({
+      left: node.offsetLeft - track.clientWidth / 2 + node.offsetWidth / 2,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [active]);
+
+  /* Warm the neighbouring photos so switching feels instant */
+  useEffect(() => {
+    [1, -1].forEach((d) => {
+      new Image().src = PERFORMERS[(active + d + n) % n].src;
+    });
+  }, [active, n]);
+
+  /* 3D tilt on mouse only: one write per frame, nothing runs while idle */
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const frame = frameRef.current;
+    if (!scene || !frame) return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fine || reduce) return;
+
+    let raf = 0;
+    let cx = 0;
+    let cy = 0;
+    let inside = false;
+
+    const apply = () => {
+      raf = 0;
+      const r = frame.getBoundingClientRect();
+      if (!r.width) return;
+      const nx = inside ? ((cx - r.left) / r.width - 0.5) * 2 : 0;
+      const ny = inside ? ((cy - r.top) / r.height - 0.5) * 2 : 0;
+      const st = frame.style;
+      st.setProperty("--rx", inside ? `${(-ny * 8).toFixed(2)}deg` : "");
+      st.setProperty("--ry", inside ? `${(nx * 10).toFixed(2)}deg` : "");
+      st.setProperty("--rz", inside ? "0deg" : "");
+      st.setProperty("--mx", `${((nx + 1) * 50).toFixed(1)}%`);
+      st.setProperty("--my", `${((ny + 1) * 50).toFixed(1)}%`);
+      st.setProperty("--live", inside ? "1" : "0");
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      inside = true;
+      cx = e.clientX;
+      cy = e.clientY;
+      queue();
+    };
+    const onLeave = () => {
+      inside = false;
+      queue();
+    };
+    scene.addEventListener("pointermove", onMove, { passive: true });
+    scene.addEventListener("pointerleave", onLeave, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      scene.removeEventListener("pointermove", onMove);
+      scene.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
 
   return (
     <div
       ref={wrapRef}
-      className={`fc-wrap rv ${seen ? "in" : ""}`}
-      onTouchStart={(e) => {
-        touchX.current = e.touches[0].clientX;
-      }}
-      onTouchEnd={(e) => {
-        if (touchX.current === null) return;
-        const dx = e.changedTouches[0].clientX - touchX.current;
-        touchX.current = null;
-        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+      className={`pf ${seen ? "in" : ""}`}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        go(e.key === "ArrowRight" ? 1 : -1);
       }}
     >
-      <Figure seed={3} color="#B79CFF" className="fc-fig" />
-      <span className="fc-glow" aria-hidden="true" />
+      <style>{PF_CSS}</style>
 
-      <div className="fc-stage">
-        {PERFORMERS.map((p, i) => {
-          let d = (i - active + n) % n;
-          if (d > n / 2) d -= n;
-          const a = Math.abs(d);
-          if (a > 3) return null; // only seven cards exist in the DOM at a time
-          const cls = a === 0 ? "on" : a === 1 ? "" : a === 2 ? "two" : "gone";
-          const wide = p.width >= p.height;
-          return (
+      <div className="pf-halo" aria-hidden="true" />
+
+      <div
+        className="pf-card"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          swipeStart.current = { x: t.clientX, y: t.clientY };
+        }}
+        onTouchCancel={() => {
+          swipeStart.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const s = swipeStart.current;
+          swipeStart.current = null;
+          if (!s) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - s.x;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - s.y)) go(dx < 0 ? 1 : -1);
+        }}
+      >
+        <div className="pf-copy">
+          <h2 className="font-pixel" id="artist-heading">Past performers</h2>
+          <div aria-live="polite" aria-atomic="true">
+            <p key={artist.id} className="pf-name">{artist.title}</p>
+          </div>
+          <p className="pf-year ">TechXetra {artist.year}</p>
+          <button type="button" className="pf-open" onClick={e => onOpen(PERFORMERS, active, e.currentTarget)}>
+            {artist.video ? "Watch video" : "View photo"} <Icon d="M5 19L19 5M6 5h13v13" />
+          </button>
+        </div>
+
+        <div className="pf-scene" ref={sceneRef}>
+          <div className="pf-float">
+            <span className="pf-record" aria-hidden="true" />
             <button
-              key={p.id}
+              ref={frameRef}
               type="button"
-              className={`fc ${cls}`}
-              style={{ ["--d" as string]: d } as React.CSSProperties}
-              aria-label={`${p.title}, ${p.year}`}
-              tabIndex={a > 1 ? -1 : 0}
-              onClick={(e) => (d === 0 ? onOpen(PERFORMERS, i, e.currentTarget) : setActive(i))}
-              onPointerMove={d === 0 ? tiltMove : undefined}
-              onPointerLeave={d === 0 ? tiltLeave : undefined}
+              className="pf-frame"
+              aria-label={`Open ${artist.title} ${artist.video ? "video" : "photo"}`}
+              onClick={(e) => onOpen(PERFORMERS, active, e.currentTarget)}
             >
-              {wide ? (
-                <>
-                  <img className="bg" src={p.src} alt="" decoding="async" draggable={false} />
-                  <img className="fit" src={p.src} alt={p.title} decoding="async" draggable={false} />
-                </>
-              ) : (
-                <img className="cover" src={p.src} alt={p.title} decoding="async" draggable={false} width={p.width} height={p.height} />
-              )}
-              {p.video && <span className="play" aria-hidden="true" />}
-              <span className="fc-cap">
-                <b>{p.title}</b>
-                <span>{p.year}</span>
+              <span className="pf-pic">
+                <img key={artist.id} src={artist.src} alt="" decoding="async" draggable={false} />
+                <span aria-hidden="true" className="pf-stamp font-pixel">TECHXETRA</span>
+                <span className="pf-sheen" aria-hidden="true" />
               </span>
+              {artist.video && (
+                <span className="pf-play font-body" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></svg>
+                  Play
+                </span>
+              )}
             </button>
-          );
-        })}
-      </div>
+          </div>
+        </div>
 
-      <button type="button" className="nv l" onClick={() => go(-1)} aria-label="Previous">
-        <Icon d="M15 5l-7 7 7 7" />
-      </button>
-      <button type="button" className="nv r" onClick={() => go(1)} aria-label="Next">
-        <Icon d="M9 5l7 7-7 7" />
-      </button>
+        <div className="pf-rail">
+          <button type="button" className="pf-arrow" onClick={() => go(-1)} aria-label={`Previous artist, ${previous.title}`}>
+            <Icon d="M15 5l-7 7 7 7" />
+          </button>
+          <div className="pf-track" ref={trackRef}>
+            <div className="pf-chain" ref={chainRef}>
+              {PERFORMERS.map((p, i) => (
+                <button key={p.id} type="button" className="pf-node" aria-label={p.title} aria-current={i === active} title={p.title} onClick={() => pick(i)}>
+                  <img src={p.src} alt="" loading="lazy" decoding="async" draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" className="pf-arrow" onClick={() => go(1)} aria-label={`Next artist, ${next.title}`}>
+            <Icon d="M9 5l7 7-7 7" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
-
 
 /*  Past photos                                                                */
 /*  Three rows that loop by themselves. Only the row you touch is dragged.     */
@@ -666,17 +1012,21 @@ const Performers: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
 
 
 const ROWS = [
-  { shift: 0, dir: 1, speed: 44, color: "#FFD166" }, // yellow
-  { shift: 4, dir: -1, speed: 36, color: "#6EE7A8" }, // green
-  { shift: 8, dir: 1, speed: 50, color: "#FF8A8A" }, // red
+  { dir: 1, speed: 44, color: "#88DFFF" },
+  { dir: -1, speed: 36, color: "#AC9CFF" },
+  { dir: 1, speed: 50, color: "#A1BBFF" },
 ];
 
-const Marquee: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
+const Marquee: React.FC<{ photos: Media[]; onOpen: OpenFn }> = ({ photos, onOpen }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const tracks = useRef<(HTMLDivElement | null)[]>([]);
   const seen = useInView(wrapRef, "0px 0px -8% 0px");
 
-  const rows = useMemo(() => ROWS.map((r) => PHOTOS.map((_, i) => (i + r.shift) % PHOTOS.length)), []);
+  const rows = useMemo(() => {
+    const orders: number[][] = ROWS.map(() => []);
+    photos.forEach((_, index) => orders[index % orders.length].push(index));
+    return orders;
+  }, [photos]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -860,7 +1210,7 @@ const Marquee: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
   const renderSet = (order: number[], r: number, hidden: boolean) => (
     <div className="mq-set" aria-hidden={hidden || undefined}>
       {order.map((idx, k) => {
-        const p = PHOTOS[idx];
+        const p = photos[idx];
         const ratio = (p.width / p.height).toFixed(4);
         const seed = idx * 7 + r * 31;
         const style = {
@@ -877,10 +1227,10 @@ const Marquee: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
             className="mq-t"
             style={style}
             tabIndex={hidden ? -1 : 0}
-            aria-label={`${p.title}, ${p.year}`}
-            onClick={(e) => onOpen(PHOTOS, idx, e.currentTarget)}
+            aria-label={p.title}
+            onClick={(e) => onOpen(photos, idx, e.currentTarget)}
           >
-            <img src={p.src} alt={hidden ? "" : p.title} decoding="async" draggable={false} width={p.width} height={p.height} />
+            <img src={p.thumbnailSrc ?? p.src} alt={hidden ? "" : p.title} loading="lazy" decoding="async" draggable={false} width={p.width} height={p.height} />
             <span className="mq-cap">
               <b>{p.title}</b>
               <span>{p.year}</span>
@@ -926,6 +1276,8 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
   onStep,
 }) => {
   const item = items[index];
+  const source = item.video || item.src;
+  const social = socialPlayer(source);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const startX = useRef<number | null>(null);
 
@@ -948,7 +1300,7 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
   useEffect(() => {
     [1, -1].forEach((d) => {
       const n = items[(index + d + items.length) % items.length];
-      if (n && !n.video) new Image().src = n.src;
+      if (n && !videoSource(n)) new Image().src = n.src;
     });
   }, [index, items]);
 
@@ -957,7 +1309,7 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
       className="vw"
       role="dialog"
       aria-modal="true"
-      aria-label={`${item.title}, ${item.year}`}
+      aria-label={item.year ? `${item.title}, ${item.year}` : item.title}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       onTouchStart={(e) => {
         startX.current = e.touches[0].clientX;
@@ -979,14 +1331,20 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
         <Icon d="M9 5l7 7-7 7" />
       </button>
       <div className="vw-stage" onClick={(e) => e.target === e.currentTarget && onClose()}>
-        {item.video ? (
-          <video key={item.id} src={item.video} poster={item.src} controls autoPlay playsInline />
+        {social ? (
+          <iframe key={social.embed} src={social.embed} title={item.title}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            style={{ width: social.name === "Instagram" ? "min(100%, 440px)" : "min(100%, 960px)", height: social.name === "Instagram" ? "100%" : "auto", aspectRatio: "16 / 9", maxHeight: "100%", border: 0 }} />
+        ) : videoSource(item) ? (
+          <video key={item.id} src={videoSource(item)} poster={item.src !== videoSource(item) ? item.src : undefined} controls autoPlay playsInline />
         ) : (
           <img key={item.id} src={item.src} alt={item.title} />
         )}
       </div>
       <div className="vw-info">
         <b>{item.title}</b>
+        {social && <a href={source} target="_blank" rel="noopener noreferrer" className="underline">Watch on {social.name}</a>}
         <span>{item.year}</span>
       </div>
     </div>
@@ -997,13 +1355,14 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
 /*  Main component                                                             */
 
 
-const Galarynew: React.FC = () => {
+const Galarynew: React.FC<{ galleryPhotos: Media[] }> = ({ galleryPhotos }) => {
+  const [activitiesExpanded, setActivitiesExpanded] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
-  const h1 = useRef<HTMLDivElement | null>(null);
   const h2 = useRef<HTMLDivElement | null>(null);
-  const seen1 = useInView(h1);
   const seen2 = useInView(h2);
+  const activitiesRef = useRef<HTMLElement | null>(null);
+  const activitiesSeen = useInView(activitiesRef);
   const [view, setView] = useState<{ list: Media[]; index: number } | null>(null);
 
   /* Scroll driven colour blend between the section worlds, hero parallax,
@@ -1170,27 +1529,108 @@ const Galarynew: React.FC = () => {
         </header>
 
         {/* Past performers */}
-        <div className="sec" data-world-section style={SECTION_VARS[0]}>
-          <div ref={h1} className={`hd rv ${seen1 ? "in" : ""}`}>
-            <Figure seed={11} color="#B79CFF" className="hd-fig" />
-            <small className="font-roboto">Past performers</small>
-            <h3 className="font-pixel">
-              Artists who have <em>shared our stage</em>
-            </h3>
+        <section id="gallery-artists" className="sec" aria-labelledby="artist-heading" data-world-section style={SECTION_VARS[0]}>
+          <div className="artist-viewport">
+            <Performers onOpen={open} />
           </div>
-          <Performers onOpen={open} />
-        </div>
+        </section>
+
+        <section
+          id="gallery-activities"
+          ref={activitiesRef}
+          className={`gn-activities ${activitiesSeen ? "in" : ""}`}
+          aria-labelledby="gn-activities-title"
+        >
+          <h2 id="gn-activities-title" className="font-biscora">Recent activities</h2>
+
+          {/* a dotted star line that links the three prints */}
+          <svg aria-hidden="true" className="gn-act-thread" viewBox="0 0 100 40" preserveAspectRatio="none" fill="none">
+            <path
+              d="M17 6 C 30 22, 40 18, 50 14 S 72 2, 83 9"
+              stroke="#cdbbff"
+              strokeOpacity="0.7"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeDasharray="0.1 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          <div id="recent-activity-cards" className="gn-activity-grid" data-expanded={activitiesExpanded}>
+            {recentActivities.map((photos, index) => {
+              const cover = photos[0];
+              const hasAlbum = photos.length > 1;
+              const clip = videoSource(cover);
+              const social = clip === cover.src ? socialPlayer(clip) : undefined;
+              const hasVideo = photos.some(videoSource);
+              const mediaLabel = hasAlbum
+                ? `${photos.length} ${hasVideo ? "items including video" : "photos"}`
+                : clip ? "Play video" : "";
+              const pose = POSES[index % POSES.length];
+              const vars = {
+                ["--rz" as string]: pose.rz,
+                ["--by" as string]: pose.by,
+                ["--mt" as string]: pose.mt,
+                ["--tr" as string]: pose.tr,
+                ["--fx" as string]: pose.fx,
+                ["--fr" as string]: pose.fr,
+                ["--p" as string]: pose.p,
+                ["--n" as string]: index % POSES.length,
+              } as React.CSSProperties;
+              return (
+                <div key={cover.activityId ?? cover.id} className="gn-act-slot" style={vars}>
+                  <div className="gn-act-par">
+                    <button
+                      type="button"
+                      className="gn-activity"
+                      aria-label={`Open ${cover.title}, ${cover.year}${mediaLabel ? `, ${mediaLabel}` : ""}`}
+                      onClick={(event) => open(hasAlbum ? photos : recentCovers, hasAlbum ? 0 : index, event.currentTarget)}
+                    >
+                      <span className="gn-tape" aria-hidden="true" />
+                      <span className="gn-activity-print">
+                        {social ? (
+                          social.image ? <img src={social.image} alt="" loading="lazy" /> :
+                            <span className="grid h-full place-items-center font-roboto text-white">{social.name}</span>
+                        ) : clip && clip === cover.src ? (
+                          <video src={clip} muted playsInline preload="metadata" aria-hidden="true" className="h-full w-full object-cover" />
+                        ) : (
+                          <img src={cover.src} alt="" loading="lazy" decoding="async" />
+                        )}
+                        {mediaLabel && <span className="gn-album-size font-body">{mediaLabel}</span>}
+                      </span>
+                      <span className="gn-activity-caption">
+                        <time className="font-pixel">{cover.year}</time>
+                        <strong className="font-body">{cover.title}</strong>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {recentActivities.length > 2 && (
+            <button
+              type="button"
+              aria-controls="recent-activity-cards"
+              aria-expanded={activitiesExpanded}
+              className={`gn-more font-roboto${recentActivities.length <= 6 ? " gn-more-mobile" : ""}`}
+              onClick={() => setActivitiesExpanded(expanded => !expanded)}
+            >
+              {activitiesExpanded ? "Show less" : "Show more"}
+            </button>
+          )}
+        </section>
 
         {/* Past photos */}
-        <div className="sec" data-world-section style={SECTION_VARS[1]}>
+        <div id="gallery-photos" className="sec" data-world-section style={SECTION_VARS[1]}>
           <div ref={h2} className={`hd rv ${seen2 ? "in" : ""}`}>
-            <Figure seed={5} color="#FFD166" className="hd-fig" />
+            <Figure seed={5} color="#88DFFF" className="hd-fig" />
             <small className="font-roboto">Past photos</small>
             <h3 className="font-pixel">
               Moments <em>we captured live</em>
             </h3>
           </div>
-          <Marquee onOpen={open} />
+          <Marquee photos={galleryPhotos} onOpen={open} />
         </div>
 
         <div style={{ height: "clamp(60px,9vw,120px)" }} aria-hidden="true" />

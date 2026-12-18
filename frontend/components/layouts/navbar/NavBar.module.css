@@ -1,0 +1,55 @@
+.navigation {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--items), clamp(6.5rem, 10vw, 7.25rem));
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.link {
+  padding-block: 9px;
+  text-align: center;
+  border-radius: 999px;
+  color: rgb(244 244 245 / 62%);
+  font-weight: 500;
+}
+
+.link:hover { color: white; }
+.link:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 2px; }
+.link[aria-current] { color: #061018; }
+
+/* Two overlapping shapes follow the same track at slightly different speeds. */
+.liquid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  --position: translateX(calc(var(--active) * 100%));
+}
+
+.liquid::before,
+.liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / var(--items));
+  border-radius: 999px;
+  background: #00e5ff;
+  transform: var(--position) scaleX(.94);
+}
+
+.liquid::before {
+  transform: var(--position) scale(.86, .68);
+}
+
+.liquid::after {
+  box-shadow: inset 0 2px 1px #ffffff52, 0 4px 9px #0004;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .liquid::after { transition: transform 310ms cubic-bezier(.3, .76, .26, 1); }
+  .liquid::before { transition: transform 385ms cubic-bezier(.38, .62, .28, 1); }
+  .link { transition: color 90ms ease-out; }
+  .link[aria-current] { transition-delay: 145ms; }
+}

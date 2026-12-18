@@ -208,7 +208,7 @@ const LogoTech = ({
       );
 
       logoMaterial = new THREE.PointsMaterial({
-        size: isMobile ? 0.045 : 0.035,
+        size: isMobile ? 0.06 : 0.052,
         vertexColors: true,
         transparent: true,
         opacity: 0,
@@ -241,6 +241,8 @@ const LogoTech = ({
       });
 
       root.add(new THREE.Points(glowGeometry, glowMaterial));
+      // Apply the current pose even if the texture loaded after the first frame.
+      previousProgress = Number.NaN;
       needsRender = true;
     };
 
@@ -301,7 +303,7 @@ const LogoTech = ({
         }
 
         if (glowMaterial) {
-          glowMaterial.opacity = opacity * progress * 0.24;
+          glowMaterial.opacity = opacity * progress * 0.42;
         }
 
         renderer.render(scene, camera);

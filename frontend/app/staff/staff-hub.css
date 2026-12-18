@@ -1,0 +1,177 @@
+.staff-home {
+  --glow: 109 221 255;
+  --spring: cubic-bezier(.2, 1.55, .4, 1);
+  min-height: 100svh;
+  padding: clamp(110px, 16vh, 168px) clamp(16px, 5vw, 76px) 80px;
+  color: #f7f9ff;
+  font-family: var(--font-roboto, "Segoe UI"), sans-serif;
+  background:
+    radial-gradient(ellipse at 16% 18%, #10629c55, transparent 48%),
+    radial-gradient(ellipse at 88% 26%, #7436c84a, transparent 52%),
+    linear-gradient(160deg, #080e22, #080a1a);
+}
+.staff-home :focus-visible { outline: 3px solid #a0f6ff; outline-offset: 4px; }
+.staff-home button { cursor: pointer; }
+.staff-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid rgb(var(--glow) / .28);
+  border-radius: 30px;
+  background:
+    radial-gradient(ellipse at 5% -15%, rgb(var(--glow) / .26), transparent 62%),
+    linear-gradient(150deg, #202b4a, #11152c 84%);
+  box-shadow: inset 0 2px 2px #ffffff24, inset 0 -6px 10px #09092650, 0 18px 40px -20px #010211ba;
+}
+.staff-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 228px;
+  padding: 36px clamp(26px, 4vw, 52px);
+  background:
+    radial-gradient(ellipse at 75% 110%, #7948db99, transparent 55%),
+    linear-gradient(125deg, #20476a, #172544 46%, #432c79);
+}
+.staff-welcome > div:first-child { max-width: 65%; }
+.staff-art {
+  position: absolute;
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 280px;
+  height: 220px;
+}
+.staff-art::before, .staff-art::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 160%;
+  height: 55%;
+  border: 1px solid #bfcfff50;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+}
+.staff-art::after { transform: rotate(20deg); border-color: #ffccff3b; }
+.staff-art > svg { position: absolute; left: 10%; top: 32%; color: #ffdd98; }
+.staff-art > svg:last-child { left: auto; top: 63%; right: 7%; color: #9affeb; }
+.staff-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 126px;
+  height: 152px;
+  transform: rotate(12deg) translateY(6px);
+  border-radius: 24px;
+  padding: 32px 15px 18px;
+  color: #1a2452;
+  background: linear-gradient(115deg, transparent 30%, #fffa 38%, transparent 52%),
+    linear-gradient(140deg, #b7fff2, #71dcff 42%, #b099ff 75%, #ffabe0);
+  box-shadow: inset 0 3px 3px #ffffffe0, inset 0 -5px 7px #42378791, 0 16px 22px #07062b70;
+}
+.staff-badge::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 20px);
+  width: 28px;
+  height: 110px;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(90deg, #7c5fff, #baa4ff 28%, #7353ef 85%);
+  box-shadow: 0 4px 0 #303060, inset 0 -6px 5px #fff6;
+}
+.staff-badge b { font-size: 18px; letter-spacing: .13em; }
+.staff-badge span {
+  width: 85%;
+  height: 17px;
+  background: repeating-linear-gradient(90deg,currentColor 0 2px, transparent 2px 4px,currentColor 4px 5px, transparent 5px 7px,currentColor 7px 11px,transparent 11px 13px);
+}
+.staff-tool {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: clamp(22px, 2.3vw, 30px);
+  overflow: hidden;
+}
+.staff-tool[data-tone="violet"] { --glow: 193 161 255; }
+.staff-tool[data-tone="mint"] { --glow: 92 241 210; }
+.staff-tool[data-tone="gold"], .staff-picker { --glow: 255 186 110; }
+.staff-tool::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 135px;
+  height: 135px;
+  right: -30px;
+  top: -50px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 20% 57%, #ffffff38, transparent 12%),
+    radial-gradient(circle at 68% 25%, transparent 40%, rgb(var(--glow) / .23) 74%);
+  box-shadow: inset 0 -2px 5px rgb(var(--glow) / .37);
+}
+.staff-icon, .staff-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #121b36;
+  background: linear-gradient(175deg, #ffffffa8, transparent 47%, #ffffff34), rgb(var(--glow));
+  box-shadow: inset 0 2px 3px #fffb, inset 0 -5px 6px #24205a42, 0 6px 19px rgb(var(--glow) / .16);
+}
+.staff-icon {
+  width: 60px;
+  height: 60px;
+  justify-content: center;
+  border-radius: 21px;
+  transform: rotate(-5deg);
+}
+.staff-title { margin: 24px 0 8px; font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+.staff-copy { margin-bottom: 28px; font-size: 14px; line-height: 1.65; color: #cbd6ea; }
+.staff-cta { width: 100%; padding: 14px 18px; border-radius: 17px; font-size: 14px; font-weight: 650; }
+.staff-cta svg { flex: none; }
+.staff-tool .staff-cta { margin-top: auto; }
+.staff-picker {
+  width: min(440px, 92vw);
+  max-height: 78dvh;
+  margin: auto;
+  padding: 24px;
+  color: white;
+  overscroll-behavior: contain;
+}
+.staff-picker::backdrop { background: #03061ac9; backdrop-filter: blur(8px); }
+@media (max-width: 900px) {
+  .staff-art { right: 0; transform: translateY(-50%) scale(.82); }
+  .staff-welcome > div:first-child { max-width: 58%; }
+}
+@media (max-width: 767px) {
+  .staff-home { padding: 96px 16px 52px; }
+  .staff-welcome { min-height: 180px; padding: 24px; }
+  .staff-welcome > div:first-child { max-width: 78%; }
+  .staff-welcome h1 { font-size: clamp(23px, 6.9vw, 34px); }
+  .staff-art { right: -88px; top: 34%; transform: translateY(-50%) scale(.46); }
+  .staff-art > svg:last-child { right: 15%; top: 88%; }
+  .staff-tool { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
+  .staff-title { margin: 0; font-size: 20px; }
+  .staff-icon { width: 48px; height: 48px; border-radius: 17px; }
+  .staff-icon svg { width: 24px; }
+  .staff-tool::before { width: 100px; height: 100px; }
+  .staff-copy, .staff-tool .staff-cta { grid-column: 1/-1; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .staff-tool,.staff-icon,.staff-tool::before,.staff-cta,.staff-cta svg,.staff-badge {
+    transition: transform .43s var(--spring), border-color .25s;
+  }
+  @media (hover: hover) {
+    .staff-tool:hover { transform: translateY(-5px); border-color: rgb(var(--glow) / .63); }
+    .staff-tool:hover .staff-icon { transform: rotate(6deg) scale(1.07); }
+    .staff-tool:hover::before { transform: translate(-6px,6px) scale(1.07,.95); }
+    .staff-tool:hover .staff-cta svg { transform: translateX(4px); }
+    .staff-welcome:hover .staff-badge { transform: rotate(5deg) translateY(10px); }
+    .staff-picker .staff-cta:hover { transform: scale(1.02); }
+  }
+  .staff-tool:active, .staff-picker .staff-cta:active { transform: scale(.975); }
+}

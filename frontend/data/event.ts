@@ -14,6 +14,10 @@ export type TechnicalEvent = {
   rules: string[];
   registrationUrl: string | null;
 };
+type Poster = {
+  src: string;
+  alt?: string;
+};
 
 export const technicalEvents: TechnicalEvent[] = [
   {
@@ -73,4 +77,21 @@ export const technicalEvents: TechnicalEvent[] = [
     rules: [],
     registrationUrl: null,
   },
+];
+
+
+export const DEFAULT_POSTERS: Poster[] = [
+  {
+    src: "https://i.postimg.cc/tgWVJqs9/A4-186.png",
+    alt: " event poster",
+  },
+  {
+    src: "https://i.postimg.cc/J4xx7Q9v/A4-194.png",
+    alt: " event poster",
+  },
+  {
+    src: "https://i.postimg.cc/Pq92srBp/A4-177.png",
+    alt: "event poster ",
+  },
+  
 ];

@@ -107,7 +107,7 @@ export default function ComingSoon() {
           variants={fadeUp}
           className="mt-8 max-w-[46ch] font-pixel text-[clamp(0.85rem,0.4vw+0.75rem,1.05rem)] leading-[1.9] text-white/65"
         >
-          TechXetra 2026 is compiling something bigger. New arenas, sharper
+          TechXetra 2027 is compiling something bigger. New arenas, sharper
           challenges and a whole lot more are on the way. Stay tuned.
         </motion.p>
 
@@ -142,7 +142,7 @@ export default function ComingSoon() {
           className="mt-12 flex flex-wrap items-center justify-center gap-3 font-pixel text-[9px] uppercase tracking-[0.26em] text-white/30"
         >
           <Star className="bg-cyan-300/60" size="0.5rem" />
-          TechXetra 2026 — Transmission incoming
+          TechXetra 2027 — Transmission incoming
           <Star className="bg-cyan-300/60" size="0.5rem" />
         </motion.p>
       </motion.div>

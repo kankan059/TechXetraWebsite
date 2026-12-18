@@ -2,9 +2,9 @@ import NonTechnicalEvents from "@/components/sections/events/NonTechnicalEvent";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Non-Technical Events | TechXetra 2026",
+  title: "Non-Technical Events | TechXetra 2027",
   description:
-    "Explore creative contests, performances and other non-technical events at TechXetra 2026.",
+    "Explore creative contests, performances and other non-technical events at TechXetra 2027.",
 };
 
 

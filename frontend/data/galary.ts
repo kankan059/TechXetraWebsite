@@ -5,31 +5,20 @@ export type ImageItem = {
   alt: string;
 };
 
-const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim() || "zbayvhfd";
+const baseUrl = `https://res.cloudinary.com/${cloudName}/image/upload`;
 
-if (!CLOUD_NAME) {
-  console.warn("⚠️ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME is not set. Cloudinary URLs will be invalid.");
-}
+export function getGalleryPhotos() {
+  return galleryManifest.map(({ publicId, alt }) => {
+    const assetPath = publicId.split("/").map(encodeURIComponent).join("/");
 
-const BASE_URL = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
-
-// f_auto: automatic format (WebP/AVIF)
-// q_auto: automatic quality optimization
-// w_1200: limit max width to 1200px (adjust based on your dome gallery needs)
-// c_limit: limit dimensions without cropping
-const TRANSFORMATIONS = "f_auto,q_auto,w_1200,c_limit";
-
-export async function getDomGalleryImages(): Promise<ImageItem[]> {
-  // Fail gracefully if the environment variable is missing
-  if (!CLOUD_NAME) {
-    return [];
-  }
-
-  return galleryManifest
-    // Sort by publicId to maintain a deterministic order (replaces the old fileName sort)
-    .sort((a, b) => a.publicId.localeCompare(b.publicId))
-    .map((item) => ({
-      src: `${BASE_URL}/${TRANSFORMATIONS}/${item.publicId}`,
-      alt: item.alt || "TechXetra Gallery Image",
-    }));
+    return {
+      id: publicId,
+      title: alt || "TechXetra gallery photo",
+      thumbnailSrc: `${baseUrl}/c_fill,g_auto,w_640,h_480,f_auto,q_auto/${assetPath}`,
+      src: `${baseUrl}/c_limit,w_1600,f_auto,q_auto/${assetPath}`,
+      width: 640,
+      height: 480,
+    };
+  });
 }

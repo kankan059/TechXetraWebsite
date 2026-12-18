@@ -18,8 +18,8 @@ export const events: EventTheme[] = [
   {
     id: "technical",
     index: "01",
-    name: "CITADEL",
-    categoryLabel: "Technical Events",
+    name: "Technical Events",
+    categoryLabel: "CITADEL",
     tagline: "The fortress of technical minds. Build, code, compete.",
     subtitle: "Ideas become something real.",
     description:
@@ -34,8 +34,8 @@ export const events: EventTheme[] = [
   {
     id: "interactive",
     index: "02",
-    name: "ACROPOLIS",
-    categoryLabel: "Interactive Events",
+    categoryLabel: "ACROPOLIS",
+    name: "Interactive Events",
     tagline: "The summit of interactive events, where ideas meet and minds clash.",
     subtitle: "Think fast. Take part.",
     description:
@@ -49,8 +49,8 @@ export const events: EventTheme[] = [
   {
     id: "recreational",
     index: "03",
-    name: "MAELSTROM",
-    categoryLabel: "Recreational Events",
+    categoryLabel: "MAELSTROM",
+    name: "Recreational Events",
     tagline: "The whirlwind of recreational events. Play hard, get swept away.",
     subtitle: "Take a break. Join the play.",
     description:
@@ -60,12 +60,13 @@ export const events: EventTheme[] = [
     background: "#251D38",
     foreground: "#F5F0DE",
     href: "/events/recreational",
+    image: "/gallary/image-2.png"
   },
   {
     id: "cultural",
     index: "04",
-    name: "HALCYON",
-    categoryLabel: "Cultural Events",
+    categoryLabel: "HALCYON",
+    name: "Cultural Events",
     tagline: "The stage of cultural events, where art, music and rhythm come alive.",
     subtitle: "Your stage. Your moment.",
     description:
@@ -74,14 +75,14 @@ export const events: EventTheme[] = [
     accentSoft: "#852533",
     background: "#430F19",
     foreground: "#F5F0DE",
-    image: "/gallary/image2.png",
+    image: "/gallary/image-1.png",
     href: "/events/cultural",
   },
   {
     id: "esports",
     index: "05",
-    name: "DECOLOSSEUM",
-    categoryLabel: "Esports",
+    categoryLabel: "DECOLOSSEUM",
+    name: "Esports",
     tagline: "The arena of esports. Enter to compete, leave a legend.",
     subtitle: "One team. Every move counts.",
     description:
@@ -96,8 +97,8 @@ export const events: EventTheme[] = [
   {
     id: "robotics",
     index: "06",
-    name: "ROBOPHRONESIS",
-    categoryLabel: "Robotics Events",
+    categoryLabel: "ROBOPHRONESIS",
+    name: "Robotics Events",
     tagline: "The proving ground of robotic minds, where machines are built to think, move and battle.",
     subtitle: "Design. Build. Bring it to life.",
     description:
@@ -107,5 +108,6 @@ export const events: EventTheme[] = [
     background: "#102D28",
     foreground: "#F5F0DE",
     href: "/events/robotics",
+    image:"/gallary/image-3.png"
   },
 ];

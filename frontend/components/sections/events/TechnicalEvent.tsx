@@ -292,8 +292,7 @@ export default function TechnicalEvents({
       setEvents(
         fetchedEvents.filter(
           (event) =>
-            event.status !== "DRAFT" &&
-            event.status !== "CANCELLED",
+            event.status !== "DRAFT",
         )
       );
     } catch (err) {
@@ -618,7 +617,7 @@ export default function TechnicalEvents({
             >
               <StarGlyph className="h-4 w-4" />
             </div>
-            <h2 className="mt-5 text-xl [font-family:var(--font-gotham-bold)]">
+            <h2 className="mt-5 text-xl [font-family:var(--font-roboto)]">
               {apiCategory
                 ? `No ${theme.categoryLabel.toLowerCase()} yet`
                 : `${theme.name} events are not available yet`}
@@ -646,7 +645,7 @@ export default function TechnicalEvents({
                 style={{ background: `linear-gradient(90deg, ${theme.accent}50, transparent)` }}
               />
               <span className="hidden text-[9px] tracking-[0.2em] text-white/40 min-[640px]:block [font-family:var(--font-pixel)]">
-                TECHXETRA 2026
+                TECHXETRA 2027
               </span>
             </div>
 

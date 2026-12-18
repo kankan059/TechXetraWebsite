@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 
+import Jelly from "@/components/effects/Jelly";
+import styles from "./NavBar.module.css";
 import { navigation, mainlogo } from "@/constants/navigation";
-import GooeyNav from "@/components/layouts/navbar/GooeyNav";
 import type { UserProfile } from "@/types/api";
 import { participantApi } from "@/services/participant-api";
 
@@ -20,37 +21,13 @@ export default function NavBar() {
   const [authChecked, setAuthChecked] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  const navItems = [
-    ...navigation.map((item) => ({
-      label: item.label,
-      href: item.href,
-    })),
-    ...(!user
-      ? [
-        {
-          label: "Login",
-          href: "/login",
-        },
-      ]
-      : []),
-  ];
+  const navItems = user ? navigation : [...navigation, { label: "Login", href: "/login" }];
 
   const isActive = (href: string) =>
     pathname === href ||
     (href !== "/" && pathname.startsWith(`${href}/`));
 
-  const activeIndex = navItems.findIndex((item) => isActive(item.href));
-
-  const handleNavigation = (
-    _index: number,
-    item: { label?: string; href?: string }
-  ) => {
-    if (!item.href || item.href === pathname) return;
-
-    setOpenMenuPath(null);
-    setDropdownOpen(false);
-    router.push(item.href);
-  };
+  const activeIndex = navItems.findIndex(({ href }) => isActive(href));
 
   const checkAuth = useCallback(async () => {
     try {
@@ -100,7 +77,7 @@ export default function NavBar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 font-pixel">
-      <div className="relative border-b border-white/[0.08] bg-[#080b10]/60 backdrop-blur-xl">
+      <div className="relative border-b border-white/[0.08] bg-[#080b10]/90">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
@@ -131,25 +108,27 @@ export default function NavBar() {
 
           {/* Desktop navigation */}
           <div className="hidden items-center gap-7 md:flex lg:gap-9">
-            <nav aria-label="Main navigation">
-              <GooeyNav
-                items={navItems}
-                activeIndex={activeIndex}
-                onChange={handleNavigation}
-                color="#00E5FF"
-                activeTextColor="#061018"
-                theme="dark"
-                size="md"
-                frame={false}
-                animationTime={600}
-                particleCount={12}
-                timeVariance={180}
-                spread={38}
-                gooeyness={0.55}
-                wobble={0.45}
-                initialActiveIndex={activeIndex}
-                hoverEffect
-              />
+            <nav
+              aria-label="Main navigation"
+              className={styles.navigation}
+              style={{ "--items": navItems.length, "--active": activeIndex } as CSSProperties}
+            >
+              {activeIndex >= 0 && <span aria-hidden="true" className={styles.liquid} />}
+              {navItems.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  data-jelly-trigger=""
+                  href={href}
+                  aria-current={isActive(href) ? "page" : undefined}
+                  onClick={() => {
+                    setOpenMenuPath(null);
+                    setDropdownOpen(false);
+                  }}
+                  className={styles.link}
+                >
+                  <Jelly compact>{label}</Jelly>
+                </Link>
+              ))}
             </nav>
 
             {authChecked && user && (
@@ -240,7 +219,7 @@ export default function NavBar() {
                       )}
 
                       {(user.role === "VOLUNTEER" ||
-                        user.role === "LEAD" ||
+                        user.role === "LEAD" || user.role === "EVENT_LEAD" ||
                         user.role === "SUPER_ADMIN") && (
                           <Link
                             href="/staff"
@@ -346,27 +325,29 @@ export default function NavBar() {
               className="border-t border-white/[0.08] px-3 pb-5 pt-2 sm:px-8"
             >
               <div className="flex flex-col">
-                {navigation.map((item) => {
+                {navItems.map((item) => {
                   const active = isActive(item.href);
 
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
+                      data-jelly-trigger=""
+                      aria-current={active ? "page" : undefined}
                       tabIndex={menuOpen ? 0 : -1}
                       onClick={() => setOpenMenuPath(null)}
-                      className={`border-b border-white/[0.07] py-4 text-sm uppercase tracking-[0.12em] transition-colors duration-200 ${active
+                      className={`border-b border-white/[0.07] py-4 text-base uppercase tracking-[0.12em] transition-colors duration-200 ${active
                           ? "text-cyan-200"
                           : "text-white/70 hover:text-white"
                         }`}
                     >
-                      {item.label}
+                      <Jelly compact>{item.label}</Jelly>
                     </Link>
                   );
                 })}
               </div>
 
-              {authChecked && user ? (
+              {authChecked && user && (
                 <div className="flex flex-col">
                   <Link
                     href="/dashboard"
@@ -421,7 +402,7 @@ export default function NavBar() {
                     </Link>
                   )}
 
-                  {(user.role === "VOLUNTEER" || user.role === "LEAD" || user.role === "SUPER_ADMIN") && (
+                  {(user.role === "VOLUNTEER" || user.role === "LEAD" || user.role === "EVENT_LEAD" || user.role === "SUPER_ADMIN") && (
                     <Link
                       href="/staff"
                       tabIndex={menuOpen ? 0 : -1}
@@ -454,15 +435,6 @@ export default function NavBar() {
                     Sign Out
                   </button>
                 </div>
-              ) : (
-                <Link
-                  href="/login"
-                  tabIndex={menuOpen ? 0 : -1}
-                  onClick={() => setOpenMenuPath(null)}
-                  className="block border-b border-white/[0.07] py-4 text-sm uppercase tracking-[0.12em] text-white/70 transition-colors duration-200 hover:text-white"
-                >
-                  Login
-                </Link>
               )}
             </nav>
           </div>

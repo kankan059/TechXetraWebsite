@@ -836,8 +836,11 @@ const GooeyNav = ({
         resizeObserver.observe(stage);
         resizeObserver.observe(list);
 
-        list.addEventListener('pointerover', onOver);
-        list.addEventListener('pointerleave', onLeave);
+        // Disabled hover should not wake the WebGL pill animation.
+        if (hoverEffect && !reduced) {
+            list.addEventListener('pointerover', onOver);
+            list.addEventListener('pointerleave', onLeave);
+        }
 
         measure();
         settle(indexRef.current);
@@ -867,7 +870,7 @@ const GooeyNav = ({
             }
             engineRef.current = null;
         };
-    }, [items.length]);
+    }, [items.length, hoverEffect]);
 
     useEffect(() => {
         engineRef.current?.go(current);

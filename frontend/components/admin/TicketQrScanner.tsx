@@ -5,6 +5,7 @@ import { AlertCircle, LoaderCircle, X } from "lucide-react";
 import { BrowserQRCodeReader } from "@zxing/browser";
 
 type TicketQrScannerProps = {
+  previousToken?: string;
   onDetected: (value: string) => void;
   onClose: () => void;
 };
@@ -29,6 +30,7 @@ function getCameraError(error: unknown) {
 }
 
 export default function TicketQrScanner({
+  previousToken,
   onDetected,
   onClose,
 }: TicketQrScannerProps) {
@@ -37,6 +39,7 @@ export default function TicketQrScanner({
 
   useEffect(() => {
     let active = true;
+    let firstMatch = 0;
     let stopped = false;
     let scannerControls: { stop: () => void } | null = null;
     const reader = new BrowserQRCodeReader();
@@ -71,6 +74,11 @@ export default function TicketQrScanner({
         (result, _error, controls) => {
           if (!active || !result) return;
 
+          // Give the previous attendee time to move their phone away.
+          if (previousToken && result.getText().trim() === previousToken) {
+            firstMatch ||= Date.now();
+            if (Date.now() - firstMatch < 1800) return;
+          }
           active = false;
           stopScanner(controls);
           onDetected(result.getText());
@@ -86,7 +94,7 @@ export default function TicketQrScanner({
       active = false;
       stopScanner();
     };
-  }, [onDetected]);
+  }, [onDetected, previousToken]);
 
   return (
     <div className="space-y-3">

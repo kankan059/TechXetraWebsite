@@ -56,6 +56,7 @@ export default function StaffEventDashboardPage({
       if (
         currentUser.role !== "VOLUNTEER" &&
         currentUser.role !== "LEAD" &&
+        currentUser.role !== "EVENT_LEAD" &&
         currentUser.role !== "SUPER_ADMIN"
       ) {
         router.push("/dashboard");
@@ -115,7 +116,7 @@ export default function StaffEventDashboardPage({
   const { event, metrics, staff } = data;
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const userStaffRecord = staff.find((s) => s.user_id === user?.id);
-  const isLeadOrAdmin = isSuperAdmin || userStaffRecord?.role === "LEAD" || user?.role === "LEAD";
+  const isLeadOrAdmin = isSuperAdmin || userStaffRecord?.role === "LEAD" || (user?.role === "LEAD" || user?.role === "EVENT_LEAD");
 
   const capacity = event.capacity;
   const capacityPercent = capacity && capacity > 0

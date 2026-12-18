@@ -1,10 +1,12 @@
 "use client";
 
 import type { RefObject } from "react";
+import Jelly from "@/components/effects/Jelly";
 import Star from "./Star";
 
 interface SectionTitleProps {
   title: string;
+  interactive?: boolean;
   eyebrow?: string;
   align?: "left" | "center";
   className?: string;
@@ -13,6 +15,7 @@ interface SectionTitleProps {
 
 export default function SectionTitle({
   title,
+  interactive = false,
   align = "left",
   className = "",
   titleRef,
@@ -39,7 +42,7 @@ export default function SectionTitle({
       >
         <span className="sr-only">{title}.</span>
 
-        <span aria-hidden="true">
+        <Jelly aria-hidden="true" disabled={!interactive}>
           {Array.from(title).map((character, index) => (
             <span
               key={`${character}-${index}`}
@@ -50,7 +53,7 @@ export default function SectionTitle({
           ))}
 
           <Star className="bg-cyan-400" size="1.7rem"/>
-        </span>
+        </Jelly>
       </h2>
     </div>
   );

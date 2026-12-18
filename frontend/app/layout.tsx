@@ -49,7 +49,7 @@ const roboto = localFont({
 
 
 export const metadata: Metadata = {
-  title: "TechXetra 2026",
+  title: "TechXetra 2027",
   description: "TechXetra",
 };
 

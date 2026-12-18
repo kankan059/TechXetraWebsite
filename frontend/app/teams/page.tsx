@@ -544,7 +544,7 @@ export default function TeamsDirectoryPage() {
           <div className="rounded-2xl border border-dashed border-[#9AFFCC]/25 px-6 py-16 text-center sm:py-20">
             <h2 className="text-xl text-white [font-family:var(--font-gotham-bold)]">No active teams yet</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/70">
-              You haven’t formed or joined any teams for TechXetra 2026.
+              You haven’t formed or joined any teams for TechXetra 2027.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => setShowCreateModal(true)} className={primaryButton}>

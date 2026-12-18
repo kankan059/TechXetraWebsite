@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import TechnicalEvents from "@/components/sections/events/TechnicalEvent";
 
 export const metadata: Metadata = {
-  title: "Esports | TechXetra 2026",
-  description: "Explore esports events and register for TechXetra 2026.",
+  title: "Esports | TechXetra 2027",
+  description: "Explore esports events and register for TechXetra 2027.",
 };
 
 export default function EsportsPage() {

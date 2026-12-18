@@ -111,7 +111,7 @@ export default function AdminTopbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-[72px] items-center justify-between gap-3 border-b border-[#BED6FF]/[0.12] bg-[#060a16]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-9">
+    <header className="tx-top sticky top-0 z-30 flex min-h-[72px] items-center justify-between gap-3 border-b border-[#BED6FF]/[0.12] bg-[#060a16]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-9">
       <div className="flex min-w-0 items-center gap-3 sm:gap-4">
         <button
           type="button"
@@ -147,7 +147,7 @@ export default function AdminTopbar({
             <span className="px-2 text-white/25">/</span>
             <span className="text-white/90">{title}</span>
           </p>
-          <p className="mt-1 hidden truncate text-xs text-white/35 sm:block">
+          <p className="mt-1 hidden truncate text-xs text-white/55 sm:block">
             TechXetra event management
           </p>
         </div>
@@ -161,13 +161,13 @@ export default function AdminTopbar({
           <p className="max-w-40 truncate text-sm font-medium text-white/85">
             {accountName}
           </p>
-          <p className="mt-0.5 max-w-40 truncate text-[11px] capitalize text-white/40">
+          <p className="mt-0.5 max-w-40 truncate text-[11px] capitalize text-white/60">
             {role}
           </p>
         </div>
         <div
           aria-label={user ? `${user.name} account` : accountName}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#55DFFF]/25 bg-[#55DFFF]/[0.09] text-xs font-semibold text-[#8BEAFF]"
+          className="tx-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#55DFFF]/25 bg-[#55DFFF]/[0.09] text-xs font-semibold text-[#8BEAFF]"
         >
           {user ? (
             getInitials(user.name) || <UserRound size={16} aria-hidden="true" />
