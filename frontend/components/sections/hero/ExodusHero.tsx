@@ -399,6 +399,13 @@ function createScene(
   let RPX = 0;
   let RPY = 0;
 
+  // A shallow foreground layer for the opening screen, using the same canvas and clock.
+  const dustStar = realStar(48, "158,208,255", .38, .7);
+  const dustRandom = rng(72);
+  const dust = Array.from({ length: lite ? 42 : 108 }, () => ({
+    x: dustRandom() - .5, y: dustRandom() - .5, z: dustRandom(),
+  }));
+
   const nodeStar = spark(96, "200,228,255", 0.28, 0.4, 0.06);
   const northStar = spark(256, "225,242,255", 0.42, 0.45, 0.035);
   const glow = sprite(128, [
@@ -448,6 +455,8 @@ function createScene(
   let py = 0;
   let tx = 0;
   let ty = 0;
+  let lastFrame = 0;
+  let travel = 0;
 
   const resize = () => {
     const r = canvas.getBoundingClientRect();
@@ -495,8 +504,22 @@ function createScene(
     const launch = sm(u, CH[LAST], CH[LAST] + 0.55);
     const warp = full ? Math.min(sp * 5 + burst * 600 + launch * 380, 800) : 0;
     const fov = f * (1 + burst * 0.1 + launch * 0.05);
-    px += (tx - px) * 0.06;
-    py += (ty - py) * 0.06;
+    // Steer the opening camera with frame-rate-independent damping.
+    const coverAlpha = 1 - sm(u, INTRO_HOLD, STORY_START);
+    const steering = full && !lite ? coverAlpha : 0;
+    const elapsed = Math.min(.05, Math.max(0, now - lastFrame));
+    lastFrame = now;
+    const ease = steering ? mix(.06, 1 - Math.exp(-7 * elapsed), steering) : .06;
+    const dx = (tx - px) * ease;
+    const dy = (ty - py) * ease;
+    px += dx;
+    py += dy;
+    travel = (travel + Math.hypot(dx, dy) * steering * .14) % 1;
+    const panX = px * steering * 78;
+    const panY = py * steering * 54;
+    // Short trails follow the camera only during movement.
+    const trailX = (tx - px) * steering * 8;
+    const trailY = (ty - py) * steering * 6;
     const vx = w / 2 - px * 22;
     const vy = h / 2 - py * 14;
     const roll = full ? Math.sin((u / TOTAL) * TAU) * 0.03 + burst * 0.03 : 0;
@@ -516,13 +539,13 @@ function createScene(
       let d = (((SZ[i] - camZ) % L) + L) % L;
       if (d < 60) d += L;
       const k = fov / d;
-      const x1 = vx + SX[i] * k;
-      const y1 = vy + SY[i] * k;
+      const x1 = vx + (SX[i] - panX) * k;
+      const y1 = vy + (SY[i] - panY) * k;
       if (x1 < -40 || x1 > w + 40 || y1 < -40 || y1 > h + 40) continue;
       const k2 = fov / (d + warp);
       const o = i * 4;
-      P[o] = vx + SX[i] * k2;
-      P[o + 1] = vy + SY[i] * k2;
+      P[o] = vx + (SX[i] - panX + trailX) * k2;
+      P[o + 1] = vy + (SY[i] - panY + trailY) * k2;
       P[o + 2] = x1;
       P[o + 3] = y1;
       const b = d < 500 ? 3 : d < 1100 ? 2 : d < 1800 ? 1 : 0;
@@ -542,6 +565,23 @@ function createScene(
       ctx.lineWidth = STAR_W[b];
       ctx.strokeStyle = STAR_C[b];
       ctx.stroke();
+    }
+
+    if (coverAlpha > 0) {
+      const drift = full ? now * .045 + travel : 0;
+      const count = Math.floor(dust.length * nAct / N);
+      for (let i = 0; i < count; i++) {
+        const star = dust[i];
+        const z = (star.z + drift) % 1;
+        const depth = 1 / (1.18 - z * .75);
+        const x = w * .5 + (star.x * w - px * Math.min(w * .115, 185)) * depth;
+        const y = h * .5 + (star.y * h - py * Math.min(h * .115, 110)) * depth;
+        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
+        const size = (i % 5 ? 8 : 18) * depth * (1 + steering * .3);
+        ctx.globalAlpha = coverAlpha * Math.min(1, z * 6, (1 - z) * 6) * .82;
+        ctx.drawImage(dustStar, x - size / 2, y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
     }
 
     /* ---- The known world, alone in the dark, then reborn ---- */
@@ -1132,7 +1172,7 @@ export default function Hero() {
       const y = e.clientY / window.innerHeight - .5;
       scene.pointer(x * 2, y * 2);
       if (sky && window.scrollY < window.innerHeight) {
-        sky.style.translate = x * 32 + "px " + y * 24 + "px";
+        sky.style.translate = x * -68 + "px " + y * -46 + "px";
       }
     };
     if (!lite && full) window.addEventListener("pointermove", onPointer, { passive: true });
@@ -1171,8 +1211,63 @@ export default function Hero() {
       const prog = root.querySelector<HTMLElement>(".exodus-progress");
       const progFill = root.querySelector<HTMLElement>(".exodus-progress-fill");
 
-      if (full && !window.matchMedia("(pointer: coarse)").matches) {
-        lenis = new Lenis({ lerp: 0.09, smoothWheel: true, syncTouch: false });
+      let handoff = 0;
+      if (full) {
+        let swipeLimit: number | null = null;
+        lenis = new Lenis({
+          lerp: 0.09,
+          smoothWheel: true,
+          syncTouch: false,
+          virtualScroll(data) {
+            const { event, deltaY, deltaX } = data;
+            if (!lenis || event.ctrlKey || event.defaultPrevented) return true;
+            const y = lenis.animatedScroll;
+            const touch = event.type.startsWith("touch");
+            if (event.type === "touchstart") {
+              swipeLimit = null;
+              if (!(event.target instanceof Element) ||
+                event.target.closest("nav, dialog, [role=dialog], [data-lenis-prevent]")) return true;
+
+              // Keep the first swipe at About. A new swipe can continue even
+              // while Lenis is still easing toward that first destination.
+              const queued = Math.max(y, lenis.targetScroll);
+              if (queued < handoff - 1) swipeLimit = handoff;
+              else if (queued <= handoff + 1) swipeLimit = handoff + window.innerHeight * .45;
+              return true;
+            }
+            if (touch && (swipeLimit === null || ("touches" in event && event.touches.length > 1))) return true;
+            if (touch && event.type === "touchend") {
+              swipeLimit = null;
+              return false;
+            }
+            if (!deltaY || (touch && Math.abs(deltaX) > Math.abs(deltaY))) return true;
+            if (!touch && deltaY < 0) return true;
+
+            // Bound the whole queued fling, including diagonal trackpad input.
+            // The cap moves with the page so continuous scrolling never needs a pause.
+            if (!touch && y >= handoff - 1) {
+              const height = window.innerHeight;
+              const lead = y < handoff + height * .5 ? height * .18 : Math.min(height * .185, 155);
+              data.deltaY = Math.min(deltaY, Math.max(0, y + lead - lenis.targetScroll));
+            } else {
+              const lead = window.innerHeight * (touch ? .44 : .34);
+              const limit = touch ? swipeLimit ?? handoff : handoff;
+              const step = deltaY > 0 && limit === handoff ? deltaY * 1.4 : deltaY;
+              const destination = clamp(lenis.targetScroll + step, Math.max(0, y - lead), Math.min(limit, y + lead));
+              if (touch) {
+                if (event.cancelable) event.preventDefault();
+                lenis.scrollTo(destination, { lerp: .12, programmatic: false });
+                return false;
+              }
+              data.deltaY = destination - lenis.targetScroll;
+            }
+            if (!data.deltaY) {
+              if (event.cancelable) event.preventDefault();
+              return false;
+            }
+            return true;
+          },
+        });
         lenis.on("scroll", ScrollTrigger.update);
         lenisTicker = (time: number) => lenis?.raf(time * 1000);
         gsap.ticker.add(lenisTicker);
@@ -1216,9 +1311,11 @@ export default function Hero() {
           target = self.progress;
         },
         onRefresh: (self) => {
+          handoff = self.start + root.offsetHeight - 80;
           target = self.progress;
         },
       });
+      handoff = trig.start + root.offsetHeight - 80;
       target = trig.progress;
       cur = target;
 
@@ -1412,6 +1509,7 @@ export default function Hero() {
             <div className={`exodus-cover-content ${cover.cover}`}>
               <div aria-hidden="true" className={cover.horizon} />
               <div aria-hidden="true" className={cover.sky}>
+                <div className={cover.moon} />
                 {[
                   [[4,58],[52,82],[97,49],[151,84],[188,144],[239,133],[256,96]],
                   [[16,70],[57,38],[118,51],[154,99],[214,84],[256,124],[196,148],[154,99]],

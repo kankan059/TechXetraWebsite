@@ -23,7 +23,7 @@
   text-align: center;
   transform: translateY(2svh);
 }
-.title { height: clamp(112px, min(19vw, 29svh), 330px); display: grid; align-items: center; }
+.title { transform: scale(1.14); height: clamp(112px, min(19vw, 29svh), 330px); display: grid; align-items: center; }
 .title > div { top: clamp(12px, 2.5vh, 45px); }
 .title > div > div { height: clamp(112px, min(19vw, 29svh), 330px); }
 .edition {
@@ -53,8 +53,23 @@
 .center a { box-shadow: 0 0 32px #67caff30; }
 .center a:hover { box-shadow: 0 0 32px #67caff66; transform: translateY(-3px); }
 .horizon, .sky { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
+
+.moon {
+  position: absolute;
+  left: 12%;
+  top: 21%;
+  width: clamp(46px, 5.8vw, 112px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 26% 36%, #070d20 47%, #101c39 63%, #32598a 73%, #a5dafa 79%, #ecfcff);
+  box-shadow: inset -1px -1px 1px #a4dbff, 3px 3px 20px #589fff33;
+  opacity: .88;
+}
 .horizon {
-  background: radial-gradient(ellipse 65% 27% at 50% 94%, #8ae7ff 0%, #337edd99 31%, #3646a54d 60%, transparent);
+  background:
+    radial-gradient(ellipse 26% 11% at 44% 84%, #61dfff66, transparent),
+    radial-gradient(ellipse 35% 15% at 67% 87%, #6d67ed4a, transparent),
+    radial-gradient(ellipse 65% 27% at 50% 94%, #8ae7ff, #337edd99 31%, #3646a54d 60%, transparent);
 }
 .horizon::before {
   content: "";
@@ -64,7 +79,9 @@
   top: 83%;
   left: -22%;
   border-radius: 50%;
-  background: radial-gradient(ellipse 42% 25% at 50% 0, #224d89, transparent 85%), #030714;
+  background:
+    radial-gradient(ellipse 24% 8% at 45% 0, #75e3ff8c, transparent),
+    radial-gradient(ellipse 42% 25% at 50% 0, #224d89, transparent 85%), #030714;
   box-shadow: inset 0 2px 2px #d5ffff, inset 0 6px 16px #429eff, 0 -2px 7px #8cecff, 0 -8px 45px #326dfd;
   mask-image: linear-gradient(90deg, transparent 11%, black 40%, black 60%, transparent 89%);
 }
@@ -74,7 +91,7 @@
   inset: 80% 0 0;
   background: linear-gradient(transparent, #030610 98%);
 }
-.sky { transition: translate .5s ease-out; }
+.sky { transition: translate .32s ease-out; }
 .sky svg {
   position: absolute;
   width: min(24vw, 350px);
@@ -84,6 +101,11 @@
   filter: drop-shadow(0 0 5px #569eff);
 }
 .sky svg:last-child { left: auto; right: -2%; top: 17%; }
+.sky svg circle:first-of-type {
+  stroke: #98dfff45;
+  stroke-width: 6;
+  paint-order: stroke;
+}
 .sky polyline { stroke: currentColor; opacity: .46; fill: none; }
 .sky circle { fill: currentColor; }
 .cue {
@@ -101,19 +123,49 @@
 }
 .cue:hover { color: #ffdc98; }
 @media (prefers-reduced-motion: no-preference) {
+  .sky::before {
+    content: "";
+    position: absolute;
+    left: 51%;
+    top: calc(16% - 13px);
+    width: clamp(90px, 13vw, 210px);
+    height: 26px;
+    background:
+      radial-gradient(circle at 13px 50%, white 1px, #c3ecff 2px, #55baff6b 3px, transparent 12px),
+      linear-gradient(90deg, white, #9edbff 4%, #619fff55 38%, transparent) 13px center / calc(100% - 13px) 2px no-repeat;
+    transform-origin: left center;
+    rotate: -19deg;
+    animation: meteor 8s 1.5s ease-out infinite both;
+  }
   .sky polyline { animation: trace 1.8s .4s ease-out both; }
   .sky svg:last-child polyline { animation-delay: .8s; }
 }
+@keyframes meteor {
+  0% { opacity: 0; transform: translateX(40%) scaleX(.15); }
+  5% { opacity: .95; }
+  11% { opacity: .8; transform: translateX(-95%) scaleX(1); }
+  21%, 100% { opacity: 0; transform: translateX(-165%) scaleX(.25); }
+}
 @keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@media (min-width: 741px) and (max-aspect-ratio: 3/2) {
+  .title { transform: scale(1.04); }
+}
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .moon { display: none; }
+}
 @media (max-width: 740px) {
   .meta { top: max(85px, 12svh); letter-spacing: .1em; }
+  .sky::before { left: 49%; top: calc(23% - 13px); rotate: -32deg; }
   .sky svg { width: 36vw; top: 70%; left: -6%; }
   .sky svg:last-child { top: 17%; right: -4%; }
-  .title { transform: scale(.91); }
+  .title { transform: scale(.98); }
   .edition { margin-top: 2svh; }
 }
+@media (max-width: 385px) {
+  .title span { font-size: 10.25vw; }
+}
 @media (max-height: 650px) {
-  .meta { display: none; }
+  .meta, .moon { display: none; }
   .cue > span:first-child { height: 20px; }
   .center { transform: translateY(2svh) scale(.85); }
 }
