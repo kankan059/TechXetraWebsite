@@ -17,7 +17,6 @@ import { heroData } from "@/data/info/hero";
 import { TECHXETRA_COLORS } from "@/constants/colors";
 import HeroTitle from "./HeroTitle";
 import ExcitedButton from "@/components/ui/ExcitedButton";
-// import BackGround from "@/components/animations/BackGround";
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
