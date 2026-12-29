@@ -85,30 +85,17 @@
   margin: 18px 0;
 }
 .content small { display: block; color: #9eb3d1; }
-.row, .cta {
+.row {
   display: flex;
   align-items: center;
   gap: 16px;
-}
-.row {
   padding: 13px 0;
   border-bottom: 1px solid #97dfff33;
   justify-content: space-between;
 }
 .row:hover { color: #89f0ff; }
-.cta {
-  margin-top: 24px;
-  width: fit-content;
-  border-radius: 40px;
-  background: linear-gradient(160deg,#cbfbff,#70d9ff 52%,#afa2ff);
-  color: #081b36;
-  padding: 15px 22px;
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: inset 0 2px 4px #fff, inset 0 -4px 7px #3749bb88, 0 8px 28px #009eff22;
-}
+.cta { margin-top: 24px; }
 @media (prefers-reduced-motion: no-preference) {
-  .cta { transition: transform .55s cubic-bezier(.2,1.8,.4,1); }
   .photo { transition: scale .5s cubic-bezier(.2,1.8,.4,1); }
   @media (hover: hover) {
     .stack:has(.swap:hover) .photo[data-front="false"] { scale: 1.035; }
@@ -119,8 +106,6 @@
   .stack[data-swapped="true"] .photo[data-front="false"] {
     animation-name: slideBehind;
   }
-  .cta:hover { transform: translateY(-4px); }
-  .cta:active { transform: scale(1.06,.89); }
 }
 /* Change the stacking order only when the two frames have cleared each other. */
 @keyframes bringForward {
@@ -145,5 +130,5 @@
   .stack { width: min(100%, 400px); margin: 0 auto 18px; }
   .content { text-align: center; }
   .content h2 { text-align: center; font-size: min(8.5vw, 48px); }
-  .content p, .cta { margin-inline: auto !important; justify-content: center; }
+  .content p { margin-inline: auto !important; justify-content: center; }
 }

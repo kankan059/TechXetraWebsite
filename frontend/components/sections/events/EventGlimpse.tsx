@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import ExploreButton from "@/components/ui/ExploreButton";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { DEFAULT_POSTERS } from "@/data/event";
 import React, { useEffect, useRef, useState } from "react";
@@ -489,51 +490,6 @@ export default function EventGlimpse({
           );
         }
 
-        /* Button */
-
-        .event-glimpse .eg-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 14px;
-          padding: 7px 8px 7px 26px;
-          border-radius: 999px;
-          font-size: 14px;
-          font-weight: 600;
-          letter-spacing: .05em;
-          text-decoration: none;
-          color: #fff;
-          background: linear-gradient(170deg, #35607a, #162545 50%, #172037);
-          border: 1px solid rgba(85, 223, 255, .5);
-          box-shadow: inset 0 2px 3px #ffffff55, inset 0 -4px 9px #010f30, 0 8px 28px #24caff24;
-          transition:
-            transform .3s ease,
-            box-shadow .3s ease,
-            border-color .3s ease;
-        }
-
-        .event-glimpse .eg-btn:hover {
-          transform: translateY(-2px);
-          border-color: rgba(85, 223, 255, .95);
-          box-shadow: 0 0 30px rgba(85, 223, 255, .35);
-        }
-
-        .event-glimpse .eg-btn i {
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: linear-gradient(#c2fbff, #55dfff 55%, #12aee6);
-          box-shadow: inset 0 2px 3px #ffffffc4, 0 0 16px #55dfff66;
-          color: #001417;
-          transition: transform .3s ease;
-        }
-
-        .event-glimpse .eg-btn:hover i {
-          transform: translateX(3px);
-        }
-
         /* Cards */
 
         .event-glimpse .eg-card {
@@ -597,15 +553,6 @@ export default function EventGlimpse({
           .event-glimpse .eg-card:hover .eg-glass::after { background-position: 0 0; }
         }
         .event-glimpse .eg-card.eg-pressed .eg-glass { transform: scale(1.025,.94); }
-        @media (prefers-reduced-motion: no-preference) {
-          .event-glimpse .eg-btn:is(:hover,:focus-visible) i { animation: eg-bounce .65s; }
-          @keyframes eg-bounce {
-            25% { transform: scale(1.2,.8); }
-            48% { transform: scale(.88,1.12); }
-            72% { transform: scale(1.06,.95); }
-          }
-        }
-
         /* Tablet */
 
         @media (min-width: 641px) and (max-width: 1023px) {
@@ -617,16 +564,6 @@ export default function EventGlimpse({
         /* Mobile */
 
         @media (max-width: 640px) {
-          .event-glimpse .eg-btn {
-            font-size: 13px;
-            padding: 6px 7px 6px 20px;
-          }
-
-          .event-glimpse .eg-btn i {
-            width: 34px;
-            height: 34px;
-          }
-
           .event-glimpse .eg-constellation {
             width: 155px;
             opacity: 0.68;
@@ -647,8 +584,7 @@ export default function EventGlimpse({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .event-glimpse .eg-glass, .event-glimpse .eg-glass::after,
-          .event-glimpse .eg-btn i, .event-glimpse .eg-btn {
+          .event-glimpse .eg-glass, .event-glimpse .eg-glass::after {
             transition: none;
           }
         }
@@ -724,24 +660,7 @@ export default function EventGlimpse({
 
       {/* Explore button */}
       <div className="relative z-[7] mt-4 flex justify-center sm:mt-5">
-        <a href={href} className="eg-btn">
-          {buttonText}
-          <i>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </i>
-        </a>
+        <ExploreButton href={href}>{buttonText}</ExploreButton>
       </div>
     </section>
   );

@@ -281,7 +281,7 @@ export const adminApi = {
       ),
 
     fullUpdate: (eventId: string, body: Record<string, unknown>) =>
-      apiRequest<AdminEvent>(
+      apiRequest<AdminEvent & { scheduleSync?: string }>(
         `/admin/events/${encodeURIComponent(eventId)}`,
         {
           method: "PATCH",

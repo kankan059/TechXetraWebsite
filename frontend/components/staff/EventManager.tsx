@@ -16,6 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import EventEditor from "./EventEditor";
+import ScheduleManager from "./ScheduleManager";
 import { adminApi } from "@/services/admin-api";
 import LeadEvents from "./LeadEvents";
 import WhatsAppEventShareButton from "@/components/ui/WhatsAppEventShareButton";
@@ -34,15 +35,14 @@ import type {
 
 function toDatetimeLocal(ms: number | null | undefined): string {
   if (!ms) return "";
-  const d = new Date(ms);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return new Date(ms + 330 * 60000)
     .toISOString()
     .slice(0, 16);
 }
 
 function fromDatetimeLocal(val: string): number | null {
   if (!val) return null;
-  const d = new Date(val);
+  const d = new Date(val + "+05:30");
   return isNaN(d.getTime()) ? null : d.getTime();
 }
 
@@ -106,6 +106,7 @@ function parseFormSchema(rawSchema: unknown): FormFieldDefinition[] {
 }
 
 export default function EventManager({ lead = false }: { lead?: boolean }) {
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -503,8 +504,24 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
         await adminApi.events.create(payload);
         setSuccess(`Event "${editTitle}" created successfully.`);
       } else if (editingEvent) {
-        await adminApi.events.fullUpdate(editingEvent.id, payload);
-        setSuccess(`Event "${editTitle}" updated successfully.`);
+        // Do not round stored seconds or trigger schedule changes on unrelated edits.
+        if (editStartsAt === toDatetimeLocal(editingEvent.startsAt ?? editingEvent.starts_at)) {
+          delete payload.startsAt;
+          delete payload.starts_at;
+        }
+        if (editEndsAt === toDatetimeLocal(editingEvent.endsAt ?? editingEvent.ends_at)) {
+          delete payload.endsAt;
+          delete payload.ends_at;
+        }
+        const { scheduleSync } = await adminApi.events.fullUpdate(editingEvent.id, payload);
+        const messages: Record<string, string> = {
+          synced: "Schedule time synced.",
+          ambiguous: "Multiple slots match. Check the event link in Manage Schedule.",
+          incomplete: "Set the festival day and both times to sync the schedule.",
+          "multi-day": "Use Manage Schedule for overnight or multi-day slots.",
+          "not-public": "Draft and cancelled events do not update the public schedule.",
+        };
+        setSuccess(`Event "${editTitle}" updated. ${messages[scheduleSync ?? ""] ?? ""}`);
       }
 
       setEditingEvent(null);
@@ -523,6 +540,19 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
 
   return (
     <div className="space-y-6">
+      <div className="inline-flex gap-1 rounded-xl border border-white/10 bg-black/25 p-1">
+        {["Manage Events", "Manage Schedule"].map((label, index) => (
+          <button key={label} type="button" aria-pressed={scheduleOpen === Boolean(index)}
+            onClick={() => {
+              if (scheduleOpen && index === 0) void loadEvents();
+              setScheduleOpen(index === 1);
+            }}
+            className="rounded-lg px-3 py-2.5 text-xs font-semibold text-slate-300 aria-pressed:bg-[#55DFFF] aria-pressed:text-black sm:px-5 sm:text-sm">
+            {label}
+          </button>
+        ))}
+      </div>
+      {scheduleOpen ? <ScheduleManager events={events} /> : <>
       {/* Header */}
       {!lead && (
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -1195,7 +1225,7 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="ev-starts" className="block text-xs font-semibold tracking-wide text-white/85">
-                        Starts at
+                        Starts at (IST)
                       </label>
                       <input
                         id="ev-starts"
@@ -1207,7 +1237,7 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
                     </div>
                     <div>
                       <label htmlFor="ev-ends" className="block text-xs font-semibold tracking-wide text-white/85">
-                        Ends at
+                        Ends at (IST)
                       </label>
                       <input
                         id="ev-ends"
@@ -1219,7 +1249,7 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
                     </div>
                     <div>
                       <label htmlFor="ev-closes" className="block text-xs font-semibold tracking-wide text-white/85">
-                        Registration closes
+                        Registration closes (IST)
                       </label>
                       <input
                         id="ev-closes"
@@ -1542,6 +1572,7 @@ export default function EventManager({ lead = false }: { lead?: boolean }) {
           }}
         />
       )}
+      </>}
     </div>
   );
 }

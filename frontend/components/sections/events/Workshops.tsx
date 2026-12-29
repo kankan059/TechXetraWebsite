@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import ExploreButton from "@/components/ui/ExploreButton";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { participantApi } from "@/services/participant-api";
 import type { EventItem } from "@/types/api";
@@ -55,9 +56,9 @@ export default function Workshops({ workshopPhotos }: { workshopPhotos: Workshop
             </Link>
           ))}
           {sessions?.length === 0 && <small>Workshop dates and details will appear here once announced.</small>}
-          <Link className={styles.cta} href="/events?view=directory&category=WORKSHOP">
-            Explore Workshops <ArrowUpRight size={19} />
-          </Link>
+          <ExploreButton className={styles.cta} href="/events?view=directory&category=WORKSHOP">
+            Explore Workshops
+          </ExploreButton>
         </div>
       </div>
     </section>

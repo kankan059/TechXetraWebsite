@@ -2,10 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
-import Link from "next/link";
+import ExploreButton from "@/components/ui/ExploreButton";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 
 type FieldNode = { x: number; y: number; py: number; vx: number; vy: number; z: number; r: number };
 
@@ -284,9 +283,7 @@ export default function SponsorHero() {
         <p className="mt-4 max-w-md text-pretty text-sm leading-relaxed text-slate-300 sm:text-base">
           Bring your brand to Tezpur University through student competitions, hands-on workshops and live performances.
         </p>
-        <Link href="/contact" className="mt-6 inline-flex items-center gap-4 rounded-full bg-linear-to-br from-cyan-100 via-sky-300 to-violet-300 px-6 py-3 text-sm font-bold text-slate-950 shadow-[inset_0_2px_3px_white,inset_0_-4px_7px_#5648b955,0_8px_28px_#40acff24] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,1.8,.35,1)] hover:-translate-y-1 active:scale-95">
-          Become a partner <ArrowUpRight size={18} aria-hidden />
-        </Link>
+        <ExploreButton href="/contact" className="mt-6">Become a partner</ExploreButton>
       </div>
     </header>
   );

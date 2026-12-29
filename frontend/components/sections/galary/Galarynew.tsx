@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ExploreButton from "@/components/ui/ExploreButton";
 import { createPortal } from "react-dom";
 
 
@@ -15,30 +16,29 @@ interface Media {
   title: string; // performer name or event name
   year?: number;
   thumbnailSrc?: string;
+  additionalYear?: number;
+}
+
+// Replace the square covers in public/performers without changing the carousel.
+function performer(id: string, title: string, year?: number, additionalYear?: number): Media {
+  return { id, title, src: "/performers/" + id + ".webp", width: 800, height: 800, year, additionalYear };
 }
 
 const PERFORMERS: Media[] = [
-  { id: "p1", src: "https://image.cdn2.seaart.me/2025-09-08/d2vf3jte878c73ct1460-1/f7b3f249b5b6a046a1cd5bb1733609c6_high.webp", width: 900, height: 1200, title: "Aarav Sharma", year: 2025 },
-  { id: "p2", src: "https://picsum.photos/seed/artist-2/900/1200", width: 900, height: 1200, title: "Meera Iyer", year: 2025 },
-  { id: "p3", src: "https://picsum.photos/seed/artist-3/1600/1000", width: 1600, height: 1000, title: "Nova Collective", year: 2024 },
-  { id: "p4", src: "https://picsum.photos/seed/artist-4/900/1200", width: 900, height: 1200, title: "Kabir Mehta", year: 2024 },
-  { id: "p5", src: "https://picsum.photos/seed/artist-5/900/1200", width: 900, height: 1200, title: "Sana Qureshi", year: 2024 },
-  {
-    id: "p6",
-    src: "https://picsum.photos/seed/artist-6/1600/900",
-    video: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    width: 1600,
-    height: 900,
-    title: "Rhythm House",
-    year: 2023,
-  },
-  { id: "p7", src: "https://picsum.photos/seed/artist-7/900/1200", width: 900, height: 1200, title: "Rohan Das", year: 2023 },
-  { id: "p8", src: "https://picsum.photos/seed/artist-8/900/1200", width: 900, height: 1200, title: "Ishita Kapoor", year: 2023 },
-  { id: "p9", src: "https://picsum.photos/seed/artist-9/900/1200", width: 900, height: 1200, title: "Dr. Neha Verma", year: 2022 },
-  { id: "p10", src: "https://picsum.photos/seed/artist-10/1400/1050", width: 1400, height: 1050, title: "The Late Shift", year: 2022 },
-  { id: "p11", src: "https://picsum.photos/seed/artist-11/900/1200", width: 900, height: 1200, title: "Vikram Nair", year: 2022 },
-  { id: "p12", src: "https://picsum.photos/seed/artist-12/900/1200", width: 900, height: 1200, title: "Tara Bose", year: 2022 },
+  performer("raghu-dixit", "Raghu Dixit", 2017),
+  performer("dj-tejas", "DJ Tejas", 2015),
+  performer("underside", "Underside", 2015),
+  performer("dj-candice-redding", "DJ Candice Redding", 2014),
+  performer("benny-dayal", "Benny Dayal", 2013),
+  performer("anushka-manchanda", "Anushka Manchanda", 2011, 2012),
+  performer("bhayanak-maut", "Bhayanak Maut", 2011),
+  performer("aditi-singh-sharma", "Aditi Singh Sharma"),
 ];
+
+function performanceYears(item: Media) {
+  return item.additionalYear ? [item.year, item.additionalYear].join(", ") : item.year;
+}
+
 
 function socialPlayer(source: string) {
   if (!source.startsWith("https://") || !URL.canParse(source)) return;
@@ -402,7 +402,8 @@ const CSS = `
   position:relative;isolation:isolate;min-height:100vh;min-height:100svh;overflow-x:clip;background:#000;color:var(--ink);
   font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 .gn *,.gn *::before,.gn *::after{box-sizing:border-box}
-.gn button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.gn button{-webkit-tap-highlight-color:transparent}
+.gn button:not(:where(.pf-open,.gn-more)){font:inherit;color:inherit}
 
 /* ---------- backdrop: black field, colour worlds, dark grade, constellation ---------- */
 .gn-back{position:absolute;inset:0;z-index:0;pointer-events:none}
@@ -445,9 +446,8 @@ const CSS = `
 .gn-act-thread{position:absolute;left:0;right:0;top:34%;width:100%;height:120px;pointer-events:none;opacity:0;transition:opacity 1.2s ease .4s}
 .in .gn-act-thread{opacity:.7}
 .gn-activity-grid[data-expanded="false"] > :nth-child(n+7){display:none}
-.gn-more{position:relative;display:block;margin:1rem auto 0;padding:.7rem 1.6rem;border:1px solid #cdbbff88;border-radius:999px;background:#221832;color:#fff;cursor:pointer}
-.gn-more:focus-visible{outline:2px solid #cdbbff;outline-offset:4px}
-@media (min-width:761px){.gn-more-mobile{display:none}}
+.gn .gn-more{position:relative;display:flex;width:fit-content;margin:1rem auto 0}
+@media (min-width:761px){.gn .gn-more-mobile{display:none}}
 @media (max-width:760px){.gn-activity-grid[data-expanded="false"] > :nth-child(n+3){display:none}}
 .gn-activity-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3.4vw,46px);align-items:start;padding-bottom:30px}
 .gn-act-par{perspective:1200px}
@@ -769,30 +769,31 @@ const PF_CSS = `
 .gn .pf-frame{position:relative;display:block;width:100%;aspect-ratio:1;cursor:zoom-in;padding:5px;border:0;border-radius:5%;
   background:linear-gradient(130deg,#d8faff,#8189c6 28%,#211d4c 68%,#e0c9ff);
   box-shadow:0 25px 45px #030313a8;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotateZ(var(--rz,-6deg));transition:transform .32s ease-out}
-.pf-pic{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:4%;background:#11132c}
-.pf-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-pic{display:flex;align-items:center;position:relative;width:100%;height:100%;overflow:hidden;border-radius:4%;background:#11132c}
+.pf-pic img,.pf-node img{display:block;width:100%;height:100%;object-fit:cover}
 .pf-sheen{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at var(--mx,10%) var(--my,0%),#ffffff35,transparent 53%);box-shadow:inset 0 1px 4px #fff5}
 .pf-stamp{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:10px;padding:18% 6% 5%;color:white;background:linear-gradient(transparent,#030514dc);font-size:clamp(12px,1.5vw,22px);letter-spacing:.04em}
 .pf-stamp::before{content:"";width:8px;height:8px;background:#89edff;box-shadow:0 0 10px #53baff;border-radius:50%}
 .pf-play{display:flex;align-items:center;gap:8px;position:absolute;bottom:6%;right:6%;background:#070d24cc;padding:8px 16px;border-radius:30px}
 .pf-play svg{width:14px;fill:white}
-.pf-copy{min-width:0;position:relative}
+.pf-copy{container-type:inline-size;min-width:0;position:relative}
 .pf-copy h2{color:#92dfff;font-size:clamp(11px,1vw,16px);letter-spacing:.18em;text-transform:uppercase}
-.pf-name{font-family:var(--font-gotham-book),sans-serif;font-weight:700;font-size:clamp(46px,6vw,96px);letter-spacing:-.065em;line-height:1.02;margin:.32em 0;text-wrap:balance;overflow-wrap:anywhere;
-  background:linear-gradient(150deg,#fff 18%,#dedefe 54%,#b6a6ff 83%);background-clip:text;color:transparent}
-.pf-year{font-family:var(--font-gotham-book),sans-serif;display:flex;align-items:center;gap:14px;color:#c6cceb;letter-spacing:.15em}
-.pf-year::before{content:"";width:42px;height:1px;background:#9dcaff}
-.gn .pf-open{margin-top:clamp(22px,4vh,44px);padding:13px 22px;border-radius:40px;display:inline-flex;gap:16px;align-items:center;cursor:pointer;
-  font:600 14px var(--font-gotham-book),sans-serif;color:#09132b;background:linear-gradient(155deg,#cfffff,#77dbff 48%,#bd9aff);box-shadow:inset 0 2px 3px white,inset 0 -4px 7px #47339d66}
-.pf-open svg,.pf-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@font-face{font-family:GalleryManrope;src:url("/fonts/Manrope-VariableFont_wght.ttf") format("truetype");font-weight:200 800;font-display:swap}
+.pf-name{font:800 min(16cqw,10svh,84px)/1.08 GalleryManrope,sans-serif;letter-spacing:-.045em;
+  margin:.25em 0 .32em;color:#faf8ff;text-wrap:balance}
+.pf-year{display:flex;align-items:baseline;gap:.42em;font:600 clamp(16px,4.4cqw,22px)/1.3 GalleryManrope,sans-serif;color:#d6cdef}
+.pf-year time{color:#ffdb82;font-weight:800;font-size:1.16em;font-variant-numeric:tabular-nums}
+.pf-year time+time::before{content:"/";margin-right:.42em;color:#b1a5cc}
+.gn .pf-open{margin-top:clamp(22px,3.5vh,36px)}
+.pf-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .pf-rail{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,30px);min-width:0}
 .gn .pf-arrow{display:grid;place-items:center;flex:none;cursor:pointer;width:44px;height:44px;border-radius:50%;background:linear-gradient(#343763,#12152f);box-shadow:inset 0 2px 3px #fff3;border:1px solid #929bdd77}
 .pf-track{position:relative;overflow-x:auto;scrollbar-width:none;padding:12px 6px}
 .pf-chain{display:flex;gap:clamp(8px,1vw,14px);width:max-content}
 .gn .pf-node{cursor:pointer;width:clamp(44px,4.3vw,65px);aspect-ratio:1;border-radius:50%;padding:3px;border:2px solid transparent}
-.pf-node img{width:100%;height:100%;border-radius:50%;object-fit:cover;opacity:.6}
+.pf-node span{display:grid;align-items:center;overflow:hidden;aspect-ratio:1;border-radius:50%;background:#11132c;opacity:.6}
 .pf-node[aria-current=true]{border-color:#8ceaff;box-shadow:0 0 12px #629cff66}
-.pf-node:is(:hover,[aria-current=true]) img{opacity:1}
+.pf-node:is(:hover,[aria-current=true]) span{opacity:1}
 .pf button:focus-visible{outline:2px solid #acfbff;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
   .pf-record{animation:pf-spin 24s linear infinite}
@@ -800,8 +801,8 @@ const PF_CSS = `
   @keyframes pf-spin{to{rotate:360deg}}
   .pf-pic img,.pf-name{animation:pf-show .46s var(--soft-e) both}
   @keyframes pf-show{from{opacity:0;transform:translateY(8px) scale(.97)}}
-  .pf .pf-node,.pf .pf-open,.pf .pf-arrow{transition:transform .46s var(--bounce)}
-  .pf :is(.pf-node,.pf-open,.pf-arrow):hover{transform:translateY(-4px) scale(1.07)}
+  .pf .pf-node,.pf .pf-arrow{transition:transform .46s var(--bounce)}
+  .pf :is(.pf-node,.pf-arrow):hover{transform:translateY(-4px) scale(1.07)}
   .pf button:active{scale:.95}
   .pf-scene:hover .pf-record{translate:6% 0}
 }
@@ -809,16 +810,15 @@ const PF_CSS = `
   .pf-card{grid-template-columns:100%;gap:24px}
   .pf-scene{width:min(89%,46svh,390px);margin:auto}
   .pf-copy{text-align:center}
-  .pf-name{font-size:clamp(34px,9vw,57px)}
-  .pf-year{justify-content:center;font-size:13px}
-  .pf-year::before{display:none}
-  .gn .pf-open{margin-top:16px;padding:11px 19px}
+  .pf-name{font-size:min(15cqw,7svh,58px)}
+  .pf-year{justify-content:center;gap:9px}
+  .gn .pf-open{margin-top:16px}
   .pf-halo{inset:-10%}
 }
 @media(max-height:510px) and (orientation:landscape){
   .pf-card{grid-template-columns:48% 1fr;gap:16px}
   .pf-scene{width:min(92%,64svh);margin:auto}
-  .pf-name{font-size:clamp(28px,4vw,42px)}
+  .pf-name{font-size:min(15cqw,10svh)}
   .gn .pf-open{margin-top:12px}
 }
 `;
@@ -952,11 +952,16 @@ const Performers: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
           <h2 className="font-pixel" id="artist-heading">Past performers</h2>
           <div aria-live="polite" aria-atomic="true">
             <p key={artist.id} className="pf-name">{artist.title}</p>
+            {artist.year && (
+              <p className="pf-year">
+                TechXetra <time>{artist.year}</time>
+                {artist.additionalYear && <time>{artist.additionalYear}</time>}
+              </p>
+            )}
           </div>
-          <p className="pf-year ">TechXetra {artist.year}</p>
-          <button type="button" className="pf-open" onClick={e => onOpen(PERFORMERS, active, e.currentTarget)}>
-            {artist.video ? "Watch video" : "View photo"} <Icon d="M5 19L19 5M6 5h13v13" />
-          </button>
+          <ExploreButton className="pf-open" onClick={e => onOpen(PERFORMERS, active, e.currentTarget)}>
+            {artist.video ? "Watch video" : "View photo"}
+          </ExploreButton>
         </div>
 
         <div className="pf-scene" ref={sceneRef}>
@@ -992,7 +997,7 @@ const Performers: React.FC<{ onOpen: OpenFn }> = ({ onOpen }) => {
             <div className="pf-chain" ref={chainRef}>
               {PERFORMERS.map((p, i) => (
                 <button key={p.id} type="button" className="pf-node" aria-label={p.title} aria-current={i === active} title={p.title} onClick={() => pick(i)}>
-                  <img src={p.src} alt="" loading="lazy" decoding="async" draggable={false} />
+                  <span><img src={p.src} alt="" decoding="async" draggable={false} /></span>
                 </button>
               ))}
             </div>
@@ -1309,7 +1314,7 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
       className="vw"
       role="dialog"
       aria-modal="true"
-      aria-label={item.year ? `${item.title}, ${item.year}` : item.title}
+      aria-label={item.year ? `${item.title}, ${performanceYears(item)}` : item.title}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       onTouchStart={(e) => {
         startX.current = e.touches[0].clientX;
@@ -1345,7 +1350,7 @@ const Viewer: React.FC<{ items: Media[]; index: number; onClose: () => void; onS
       <div className="vw-info">
         <b>{item.title}</b>
         {social && <a href={source} target="_blank" rel="noopener noreferrer" className="underline">Watch on {social.name}</a>}
-        <span>{item.year}</span>
+        <span>{performanceYears(item)}</span>
       </div>
     </div>
   );
@@ -1609,15 +1614,14 @@ const Galarynew: React.FC<{ galleryPhotos: Media[] }> = ({ galleryPhotos }) => {
             })}
           </div>
           {recentActivities.length > 2 && (
-            <button
-              type="button"
+            <ExploreButton
               aria-controls="recent-activity-cards"
               aria-expanded={activitiesExpanded}
-              className={`gn-more font-roboto${recentActivities.length <= 6 ? " gn-more-mobile" : ""}`}
+              className={`gn-more${recentActivities.length <= 6 ? " gn-more-mobile" : ""}`}
               onClick={() => setActivitiesExpanded(expanded => !expanded)}
             >
               {activitiesExpanded ? "Show less" : "Show more"}
-            </button>
+            </ExploreButton>
           )}
         </section>
 

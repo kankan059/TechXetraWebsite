@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import ExploreButton from "@/components/ui/ExploreButton";
 import gsap from "gsap";
 import Lenis from "lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -16,7 +17,6 @@ import cover from "./ExodusCover.module.css";
 import { heroData } from "@/data/info/hero";
 import { TECHXETRA_COLORS } from "@/constants/colors";
 import HeroTitle from "./HeroTitle";
-import ExcitedButton from "@/components/ui/ExcitedButton";
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -26,6 +26,8 @@ const useIsoLayoutEffect =
 
 /** Phones, tablets and any touch-first device get the lightweight rendering path. */
 const LITE_QUERY = "(max-width: 1023px), (pointer: coarse)";
+
+const PHONE_QUERY = "(max-width: 1023px) and (pointer: coarse) and (hover: none)";
 
 const FONT = {
   display: "font-roboto",
@@ -266,15 +268,15 @@ function hairSprite() {
  * The remaining nodes are loose stars that join the orbit when we become more than before.
  */
 const NET = new Float32Array([
-  -0.92, 0.62, 0.7, 1,
-  -0.62, 0.3, -0.6, 1.1,
-  -0.36, 0.56, 0.8, 1,
-  -0.14, 0.14, -0.8, 1.3,
-  0.08, 0.36, 0.5, 1,
-  0.18, -0.12, -0.7, 1.2,
-  0.4, 0.04, 0.9, 1,
-  0.34, -0.46, -0.4, 1.1,
-  0.62, -0.74, -0.5, 1.5,
+  -0.82, 0.66, 0, 1.1,
+  -0.54, 0.46, 0, 1,
+  -0.19, 0.39, 0, 1.15,
+  0.12, 0.26, 0, 1,
+  0.17, 0, 0, 1.25,
+  0.06, -0.25, 0, 1,
+  0.10, -0.49, 0, 1.1,
+  0.33, -0.65, 0, 1,
+  0.62, -0.74, 0, 1.5,
   -0.34, -0.24, 0.6, 0.9,
   -0.78, -0.22, -0.7, 0.9,
   0.7, 0.52, 0.7, 0.9,
@@ -296,7 +298,7 @@ const DASH_PATH = [2, 7];
 /**
  * Scorpius, traced from the reference. SCO = x,y pairs in unit space (y down), SCO_ED joins them.
  * The stars gather out of the scatter, the constellation writes itself as a dotted line, then it
- * dissolves before the route begins. SCO_SZ is the relative size of each star (the bright ones are larger).
+ * unfolds into the North Star route. SCO_SZ is the relative size of each star (the bright ones are larger).
  */
 const SCO = [
   0.794, -0.773, 0.936, -0.596, 0.965, -0.312, 1.0, -0.05, 0.567, -0.348, 0.39, -0.305, 0.284, -0.17,
@@ -306,7 +308,9 @@ const SCO_ED = [0, 1, 1, 2, 2, 3, 1, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10,
 const SCO_N = SCO.length / 2;
 const SCO_E = SCO_ED.length / 2;
 const SCO_SZ = [1, 1.1, 0.7, 1, 0.7, 1.3, 0.7, 1.3, 1.4, 0.8, 1.4, 0.8, 0.7, 1.4];
-const SCO_DOTS = [0.1, 7];
+// Follow the tail through Antares to the head, in travel order.
+const ROUTE_FROM_SCO = [11, 10, 9, 8, 7, 6, 5, 4, 1];
+const SCO_DOTS = [5, 3];
 
 function createScene(
   canvas: HTMLCanvasElement,
@@ -367,7 +371,7 @@ function createScene(
   // A shallow foreground layer for the opening screen, using the same canvas and clock.
   const dustStar = realStar(48, "158,208,255", .38, .7);
   const dustRandom = rng(72);
-  const dust = Array.from({ length: compact ? 30 : 76 }, () => ({
+  const dust = Array.from({ length: compact ? 12 : 30 }, () => ({
     x: dustRandom() - .5, y: dustRandom() - .5, z: dustRandom(),
   }));
 
@@ -451,7 +455,7 @@ function createScene(
     const camZ = camAt(u);
     const dCam = Math.abs(camZ - lastCam);
     // A big jump means the scroll teleported (fast scroll back to the top), so never turn it into streaks.
-    sp = dCam > 400 ? 0 : sp * 0.8 + Math.min(dCam, 80) * 0.2;
+    sp = u <= INTRO_HOLD || dCam > 400 ? 0 : sp * 0.8 + Math.min(dCam, 80) * 0.2;
     lastCam = camZ;
 
     // A paused chapter must not leave a burst frozen behind the copy.
@@ -470,7 +474,7 @@ function createScene(
     px += dx;
     py += dy;
     // Soften the opening parallax without changing the camera in the story.
-    const gain = 1 - steering * .45;
+    const gain = 1 - steering * .81;
     travel = (travel + Math.hypot(dx, dy) * steering * gain * .14) % 1;
     const panX = px * steering * gain * 78;
     const panY = py * steering * gain * 54;
@@ -492,7 +496,7 @@ function createScene(
 
     /* ---- Tunnel stars, streaked by scroll speed ---- */
     BC[0] = BC[1] = BC[2] = BC[3] = 0;
-    for (let i = 0; i < nAct; i++) {
+    for (let i = 0; i < nAct * (1 - .48 * coverAlpha); i++) {
       let d = (((SZ[i] - camZ) % L) + L) % L;
       if (d < 60) d += L;
       const k = fov / d;
@@ -518,7 +522,7 @@ function createScene(
         ctx.moveTo(P[o], P[o + 1]);
         ctx.lineTo(P[o + 2] + 0.2, P[o + 3] + 0.2);
       }
-      ctx.globalAlpha = 1 - .35 * coverAlpha;
+      ctx.globalAlpha = 1 - .52 * coverAlpha;
       ctx.lineWidth = STAR_W[b];
       ctx.strokeStyle = STAR_C[b];
       ctx.stroke();
@@ -541,67 +545,33 @@ function createScene(
       ctx.globalAlpha = 1;
     }
 
-    /* ---- Scorpius: loose stars gather, a dotted line writes the shape, then it dissolves ---- */
-    const scoIn = sm(u, CH[2] - 0.15, CH[2] + 0.2);
-    const scoOut = 1 - sm(u, CH[3] + 0.05, CH[3] + 0.55);
-    const SA = scoIn * scoOut;
-    if (SA > 0.01) {
-      const gather = sm(u, CH[2] - 0.05, CH[2] + 0.5);
-      const draw = sm(u, CH[2] + 0.12, CH[2] + .56);
-      const away = 1 - scoOut;
-      const sc = portrait ? w * 0.4 : s * 0.26;
-      const ox = (portrait ? w * 0.5 : w * 0.72) - px * 10;
-      const oy = (portrait ? h * .51 : h * .35) - py * 6;
-
-      for (let i = 0; i < SCO_N; i++) {
-        const k = 1 - gather + away * 0.35;
-        SPX[i] = ox + (SCO[i * 2] + SCX[i] * k) * sc;
-        SPY[i] = oy + (SCO[i * 2 + 1] + SCY[i] * k) * sc;
-      }
-
-      // One thin dotted path for the whole constellation.
-      ctx.setLineDash(SCO_DOTS);
-      ctx.beginPath();
-      for (let e = 0; e < SCO_E; e++) {
-        const p = clamp(draw * SCO_E - e);
-        if (p <= 0) break;
-        const a = SCO_ED[e * 2];
-        const b = SCO_ED[e * 2 + 1];
-        ctx.moveTo(SPX[a], SPY[a]);
-        ctx.lineTo(mix(SPX[a], SPX[b], p), mix(SPY[a], SPY[b], p));
-      }
-      ctx.strokeStyle = "rgba(245,249,255,1)";
-      ctx.globalAlpha = 0.5 * SA;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.setLineDash(DASH_NONE);
-
-      ctx.globalCompositeOperation = "lighter";
-      const ns = clamp(sc * 0.045, 4.5, 11);
-      for (let i = 0; i < SCO_N; i++) {
-        const big = SCO_SZ[i] >= 1;
-        const z = ns * SCO_SZ[i] * (big ? 3.4 : 2.6);
-        const tw = full ? 0.85 + 0.15 * Math.sin(now * 2 + i * 1.9) : 1;
-        ctx.globalAlpha = SA * (0.5 + 0.5 * gather) * tw;
-        ctx.drawImage(i === 7 ? sparkWarm : big ? sparkBig : sparkSmall, SPX[i] - z / 2, SPY[i] - z / 2, z, z);
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-
     /* ---- The route to the North Star, then the orbits it becomes ---- */
-    const cA = sm(u, CH[2] + 0.5, CH[3] + 0.25);
-    if (cA > 0.01) {
+    // Shared positions keep the constellation and path aligned in either scroll direction.
+    const unfold = sm(u, CH[3] - .13, CH[3] + .48);
+    const cA = sm(unfold, .12, .92);
+    const gather = sm(u, CH[2] - .14, CH[2] + .2);
+    const SA = sm(u, CH[2] - .06, CH[2] + .22) * (1 - cA);
+    const sc = portrait ? Math.min(w * .31, h * .112) : Math.min(w * .19, h * .21);
+    if (SA > 0) {
+      const ox = (portrait ? w * .51 : w * .72) - px * 10;
+      const oy = (portrait ? h * .455 : h * .34) - py * 6;
+      for (let i = 0; i < SCO_N; i++) {
+        SPX[i] = ox + (SCO[2*i] + SCX[i] * (1 - gather) * .5) * sc;
+        SPY[i] = oy + (SCO[2*i+1] + SCY[i] * (1 - gather) * .5) * sc;
+      }
+    }
+    if (unfold > 0) {
       const U = Math.min(portrait ? w * 0.46 : s * 0.3, h * 0.3);
 
       // Where the network sits and how large it is, per chapter, so it never fights the copy.
       const m6 = portrait ? 0.6 : 0.55;
       const Um6 = U * m6;
       const x3 = portrait ? vx : vx + w * 0.2;
-      const y3 = portrait ? h * .51 : vy - h * .15;
-      const m3 = portrait ? 0.85 : 1;
+      const y3 = portrait ? h * .46 : vy - h * .16;
+      const m3 = portrait ? Math.min(.72, h * .135 / U) : .91;
       const x4 = portrait ? vx : vx + w * .18;
-      const y4 = portrait ? h * .52 : vy - h * .13;
-      const m4 = portrait ? 0.8 : 0.78;
+      const y4 = portrait ? h * .465 : vy - h * .13;
+      const m4 = portrait ? m3 : 0.78;
       const x5 = portrait ? vx : vx - w * 0.2;
       const y5 = portrait ? h * .61 : vy + h * .035;
       const m5 = m3;
@@ -619,7 +589,7 @@ function createScene(
       // The sky starts scattered in depth, then settles into one flat, readable network.
       const settle = sm(u, CH[3] + 0.05, CH[5] + 0.2);
       const zamp = 1 - sm(u, CH[4] + 0.2, CH[5] + 0.3);
-      const yaw = mix(.56, 0, settle) + (full ? Math.sin(now * 0.35) * 0.05 * sm(u, CH[5], CH[5] + 0.3) : 0);
+      const yaw = mix(.12, 0, settle) + (full ? Math.sin(now * 0.35) * 0.05 * sm(u, CH[5], CH[5] + 0.3) : 0);
       const cYaw = Math.cos(yaw);
       const sYaw = Math.sin(yaw);
       const D = 3.2;
@@ -632,15 +602,19 @@ function createScene(
         const k = D / (D - zr);
         CPX[i] = Cx + xr * k * Um;
         CPY[i] = Cy + Y * k * Um;
+        if (SA > 0 && i < ROUTE_N) {
+          const star = ROUTE_FROM_SCO[i];
+          CPX[i] = SPX[star] = mix(SPX[star], CPX[i], unfold);
+          CPY[i] = SPY[star] = mix(SPY[star], CPY[i], unfold);
+        }
       }
       const nx = CPX[NORTH];
       const ny = CPY[NORTH];
 
       // Story clocks.
-      const lp = ROUTE_E * sm(u, CH[4] + 0.05, CH[4] + 0.8); // how far the route has been traced
+      const lp = ROUTE_E * sm(u, CH[4] - .06, CH[4] + .63); // how far the route has been traced
       const ign = sm(u, CH[4] + 0.5, CH[4] + 0.9); // the North Star ignites when the route arrives
-      const hint = sm(u, CH[3] + 0.45, CH[4]); // a faint shimmer where the route will end
-      const dash = sm(u, CH[3] - .08, CH[3] + .4); // the unwritten path, drawn as a dashed outline
+      const hint = .75 + .25 * sm(u, CH[3] + .45, CH[4]); // a faint shimmer where the route will end
       const morph = sm(u, CH[5] + 0.05, CH[5] + 0.85); // the route dissolves into orbiting stars
       const more = sm(u, CH[5], CH[5] + 0.7); // every star swells
       const fin = launch; // the final bloom
@@ -683,15 +657,28 @@ function createScene(
 
       ctx.setLineDash(DASH_NONE);
 
-      // The unwritten path: a faint dashed outline of where the route will go.
-      if (dash > 0.01 && lineFade > 0.01) {
-        ctx.setLineDash(DASH_PATH);
+      // Sample the same Catmull-Rom curve for the guide and the moving light.
+      const point = (axis: Float32Array, e: number, t: number) => {
+        const a = axis[Math.max(0, e - 1)], b = axis[e];
+        const c = axis[e + 1], d = axis[Math.min(NORTH, e + 2)];
+        return b + .5 * t * (c - a + t * (2*a - 5*b + 4*c - d + t * (3*(b-c) + d-a)));
+      };
+      const traceRoute = (progress: number) => {
         ctx.beginPath();
-        for (let e = 0; e < ROUTE_E; e++) {
-          ctx.moveTo(CPX[e], CPY[e]);
-          ctx.lineTo(CPX[e + 1], CPY[e + 1]);
+        ctx.moveTo(CPX[0], CPY[0]);
+        for (let e = 0; e < progress; e++) {
+          const end = Math.min(1, progress - e);
+          for (let j = 1; j <= Math.ceil(end * 12); j++) {
+            const t = Math.min(end, j / 12);
+            ctx.lineTo(point(CPX, e, t), point(CPY, e, t));
+          }
         }
-        ctx.globalAlpha = 0.65 * dash * cA * lineFade * (1 - 0.7 * (lp / ROUTE_E));
+      };
+
+      if (cA > 0.01 && lineFade > 0.01) {
+        ctx.setLineDash(DASH_PATH);
+        traceRoute(ROUTE_E);
+        ctx.globalAlpha = .82 * cA * lineFade * (1 - 0.7 * (lp / ROUTE_E));
         ctx.lineWidth = 1.2;
         ctx.strokeStyle = "rgba(170,222,255,1)";
         ctx.stroke();
@@ -725,13 +712,7 @@ function createScene(
       // The route, traced node to node. It fades as the stars take their orbits.
       if (lp > 0.01 && lineFade > 0.01) {
         const la = cA * lineFade;
-        ctx.beginPath();
-        for (let e = 0; e < ROUTE_E; e++) {
-          const p = clamp(lp - e);
-          if (p <= 0) break;
-          ctx.moveTo(CPX[e], CPY[e]);
-          ctx.lineTo(mix(CPX[e], CPX[e + 1], p), mix(CPY[e], CPY[e + 1], p));
-        }
+        traceRoute(lp);
         ctx.globalAlpha = la * 0.1;
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(120,200,255,1)";
@@ -762,7 +743,7 @@ function createScene(
         if (i === NORTH) continue;
         const lit = LIT[i];
         const tw = full ? 0.88 + 0.12 * Math.sin(now * 2 + i * 1.7) : 1;
-        const alpha = clamp(cA * (0.66 + 0.34 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
+        const alpha = clamp(cA * (i > NORTH ? unfold : 1) * (0.66 + 0.34 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
         if (alpha < 0.004) continue;
         const size = clamp(U * 0.1 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 8, 25);
         ctx.globalAlpha = alpha;
@@ -776,7 +757,7 @@ function createScene(
         for (let e = 0; e < ROUTE_E; e++) {
           if (clamp(lp - e) < 1) break;
           const t2 = (tm + e * 0.21) % 1;
-          ctx.drawImage(glow, mix(CPX[e], CPX[e + 1], t2) - ps / 2, mix(CPY[e], CPY[e + 1], t2) - ps / 2, ps, ps);
+          ctx.drawImage(glow, point(CPX, e, t2) - ps / 2, point(CPY, e, t2) - ps / 2, ps, ps);
         }
       }
 
@@ -786,8 +767,8 @@ function createScene(
           const p = Math.max(0, lp - k * 0.07);
           const e = Math.min(ROUTE_E - 1, Math.floor(p));
           const fr = p - e;
-          RPX = mix(CPX[e], CPX[e + 1], fr);
-          RPY = mix(CPY[e], CPY[e + 1], fr);
+          RPX = point(CPX, e, fr);
+          RPY = point(CPY, e, fr);
           const cs = clamp(U * 0.1, 12, 24) * (1 - k * 0.12);
           ctx.globalAlpha = cA * (1 - k * 0.14);
           ctx.drawImage(glow, RPX - cs / 2, RPY - cs / 2, cs, cs);
@@ -811,7 +792,7 @@ function createScene(
       // The North Star: a faint pinpoint in the unwritten sky, then a sharp, refined star once the route arrives.
       const base = clamp(U * 0.38, 46, 100);
       const nsz = base * (0.2 * hint * (1 - ign) + ign) * (1 + 0.15 * more + 1.3 * fin) * (full ? 1 + Math.sin(now * 2.2) * 0.03 : 1);
-      ctx.globalAlpha = cA * (0.3 * hint * (1 - ign) + ign);
+      ctx.globalAlpha = cA * (0.8 * hint * (1 - ign) + ign);
       if (nsz > 4) ctx.drawImage(northStar, nx - nsz / 2, ny - nsz / 2, nsz, nsz);
       if (ign > 0.01) {
         const core = nsz * 0.22;
@@ -840,8 +821,39 @@ function createScene(
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
-    // Keep the entire sky behind the opaque ridgelines, including the route and lens flares.
+    // Keep the route behind the ridge, then draw Scorpius above the planet glow.
     passage.paint(ctx, w, h, (u - STORY_START) / CHAPTER, full ? now : 0, px, py, quality, sparkBig);
+
+    if (SA > .01) {
+      const draw = sm(u, CH[2] + .06, CH[2] + .32);
+      // One thin dotted path for the whole constellation.
+      ctx.setLineDash(SCO_DOTS);
+      ctx.beginPath();
+      for (let e = 0; e < SCO_E; e++) {
+        const p = clamp(draw * SCO_E - e);
+        if (p <= 0) break;
+        const a = SCO_ED[e * 2];
+        const b = SCO_ED[e * 2 + 1];
+        ctx.moveTo(SPX[a], SPY[a]);
+        ctx.lineTo(mix(SPX[a], SPX[b], p), mix(SPY[a], SPY[b], p));
+      }
+      ctx.strokeStyle = "rgba(245,249,255,1)";
+      ctx.globalAlpha = .82 * SA;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash(DASH_NONE);
+
+      ctx.globalCompositeOperation = "lighter";
+      const ns = clamp(sc * .064, 8, 17);
+      for (let i = 0; i < SCO_N; i++) {
+        const big = SCO_SZ[i] >= 1;
+        const z = ns * SCO_SZ[i] * (big ? 3.4 : 2.6);
+        const tw = full ? 0.85 + 0.15 * Math.sin(now * 2 + i * 1.9) : 1;
+        ctx.globalAlpha = SA * (0.5 + 0.5 * gather) * tw;
+        ctx.drawImage(i === 7 ? sparkWarm : big ? sparkBig : sparkSmall, SPX[i] - z / 2, SPY[i] - z / 2, z, z);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
   };
 
   resize();
@@ -854,6 +866,7 @@ export default function Hero() {
   // null = not detected yet (SSR / first paint). true = phone / tablet / touch. false = desktop.
   const [isLite, setIsLite] = useState<boolean | null>(null);
 
+  const [phone, setPhone] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const loaderBarRef = useRef<HTMLDivElement>(null);
 
@@ -866,10 +879,17 @@ export default function Hero() {
 
   useIsoLayoutEffect(() => {
     const mq = window.matchMedia(LITE_QUERY);
+    const mobile = window.matchMedia(PHONE_QUERY);
+    const syncPhone = () => setPhone(mobile.matches);
+    syncPhone();
+    mobile.addEventListener("change", syncPhone);
     setIsLite(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setIsLite(e.matches);
     mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    return () => {
+      mq.removeEventListener("change", onChange);
+      mobile.removeEventListener("change", syncPhone);
+    };
   }, []);
 
   useIsoLayoutEffect(() => {
@@ -963,11 +983,11 @@ export default function Hero() {
     // The scene is redrawn by the GSAP ticker only while the section is on screen.
     const state: SceneState = { t: 0, burst: 0 };
     let q = initialQuality();
+    if (phone && q > 0) q = Math.min(Q_MAX, q + 1);
     const scene = createScene(canvas, lite, full, state, q);
     let visible = true;
     let master: gsap.core.Timeline | null = null;
     let target = 0;
-    let cur = 0;
     let shown = -1;
 
     /* Frame-rate governor: if the device cannot hold ~45fps it quietly lowers the canvas resolution and
@@ -982,13 +1002,13 @@ export default function Hero() {
     let upAt = -99;
     const govern = (time: number, dt: number) => {
       if (!visible || dt <= 0 || dt > 120) return;
-      if (++warm < 45) return;
+      if (++warm < (phone ? 16 : 45)) return;
       emaDt += (dt - emaDt) * 0.1;
       const sec = dt / 1000;
       if (emaDt > 24 && q < Q_MAX) {
         slowFor += sec;
         fastFor = 0;
-        if (slowFor > 0.7) {
+        if (slowFor > (phone ? .35 : .7)) {
           q += 1;
           if (time - upAt < 8) bestQ = q;
           scene.setQuality(q);
@@ -1013,28 +1033,19 @@ export default function Hero() {
 
     let lastDraw = -Infinity;
     const tick = (time: number, dt: number) => {
-      // The story clock chases the scroll position with a speed cap, so a fast scroll still plays
-      // every chapter in order. While the section is off screen nobody can see it, so it snaps.
-      const diff = target - cur;
-      if (!visible) {
-        cur = target;
-      } else if (Math.abs(diff) > 0.00002) {
-        const sec = Math.min(dt, 64) / 1000;
-        const ease = 1 - Math.exp(-sec * (lite ? 7 : 9));
-        const cap = sec * (diff > 0 ? 0.7 : 1.6);
-        cur += clamp(diff * ease, -cap, cap);
-      } else {
-        cur = target;
-      }
+      // Native touch momentum and Lenis already ease the scroll position.
+      // Keep fast reversals and both sticky boundaries in sync with the page.
+      const cur = target;
       const moved = cur !== shown;
+      if (!visible && !moved) return;
       if (moved) {
         shown = cur;
         state.t = cur * TOTAL;
         if (master) master.progress(cur);
       }
       // Leave time for CSS hover animations on slow devices. Never skip scroll frames.
-      const idleFps = q >= 2 ? 24 : lite || q > 0 ? 30 : 60;
-      const bouncing = isJellyActive(root);
+      const idleFps = phone && q >= 2 ? 16 : q >= 2 ? 24 : lite || q > 0 ? 30 : 60;
+      const bouncing = (!phone || !moved) && isJellyActive(root);
       const budget = bouncing && lite ? 15 : idleFps;
       const idleSkip = !moved && ((bouncing && q >= 2) || time - lastDraw < 1 / budget - .001);
       // Without ambient motion (reduced motion) the picture only changes when the clock moves.
@@ -1052,7 +1063,7 @@ export default function Hero() {
       (entries) => {
         visible = entries[entries.length - 1].isIntersecting;
       },
-      { rootMargin: "120px 0px" }
+      { rootMargin: lite ? "0px" : "120px 0px" }
     );
     io.observe(root);
 
@@ -1072,7 +1083,7 @@ export default function Hero() {
       const y = e.clientY / window.innerHeight - .5;
       scene.pointer(x * 2, y * 2);
       if (sky && window.scrollY < window.innerHeight) {
-        sky.style.translate = x * -37 + "px " + y * -25 + "px";
+        sky.style.translate = x * -12 + "px " + y * -8 + "px";
       }
     };
     if (!lite && full) window.addEventListener("pointermove", onPointer, { passive: true });
@@ -1085,7 +1096,7 @@ export default function Hero() {
 
     const cue = root.querySelector<HTMLButtonElement>(".exodus-scroll-hint");
     const beginStory = () => {
-      const distance = root.offsetHeight - window.innerHeight;
+      const distance = root.offsetHeight - canvas.clientHeight;
       const top = root.getBoundingClientRect().top + window.scrollY + distance * (STORY_START + .48) / TOTAL;
       if (lenis) lenis.scrollTo(top, { duration: 1.35 });
       else window.scrollTo({ top, behavior: full ? "smooth" : "instant" });
@@ -1117,60 +1128,90 @@ export default function Hero() {
       const prog = root.querySelector<HTMLElement>(".exodus-progress");
       const progFill = root.querySelector<HTMLElement>(".exodus-progress-fill");
 
-      let handoff = 0;
+      // Bound the distance queued ahead of the camera, not each wheel event.
+      // With exponential easing, speed <= queued distance * 60 * lerp.
+      let chapterPixels = 0;
+      let heroBottom = 0;
       if (full) {
-        let swipeLimit: number | null = null;
+        const wheelLerp = .095;
+        const touchLerp = .14;
+        let controlledSwipe = false;
+        let pageSwipe = false;
+        let viewport = 0;
+        let swipeOrigin = 0;
+        let afterAbout = false;
+        let lastMove = 0;
+        let velocity = 0;
         lenis = new Lenis({
-          lerp: 0.09,
+          lerp: wheelLerp,
           smoothWheel: true,
-          syncTouch: false,
           virtualScroll(data) {
-            const { event, deltaY, deltaX } = data;
-            if (!lenis || event.ctrlKey || event.defaultPrevented) return true;
+            const { event, deltaX, deltaY } = data;
+            if (!lenis || !chapterPixels || event.ctrlKey || event.defaultPrevented) return true;
             const y = lenis.animatedScroll;
-            const touch = event.type.startsWith("touch");
-            if (event.type === "touchstart") {
-              swipeLimit = null;
-              if (!(event.target instanceof Element) ||
-                event.target.closest("nav, dialog, [role=dialog], [data-lenis-prevent]")) return true;
-
-              // Keep the first swipe at About. A new swipe can continue even
-              // while Lenis is still easing toward that first destination.
-              const queued = Math.max(y, lenis.targetScroll);
-              if (queued < handoff - 1) swipeLimit = handoff;
-              else if (queued <= handoff + 1) swipeLimit = handoff + window.innerHeight * .45;
-              return true;
-            }
-            if (touch && (swipeLimit === null || ("touches" in event && event.touches.length > 1))) return true;
-            if (touch && event.type === "touchend") {
-              swipeLimit = null;
-              return false;
-            }
-            if (!deltaY || (touch && Math.abs(deltaX) > Math.abs(deltaY))) return true;
-            if (!touch && deltaY < 0) return true;
-
-            // Bound the whole queued fling, including diagonal trackpad input.
-            // The cap moves with the page so continuous scrolling never needs a pause.
-            if (!touch && y >= handoff - 1) {
-              const height = window.innerHeight;
-              const lead = y < handoff + height * .5 ? height * .18 : Math.min(height * .185, 155);
-              data.deltaY = Math.min(deltaY, Math.max(0, y + lead - lenis.targetScroll));
-            } else {
-              const lead = window.innerHeight * (touch ? .44 : .34);
-              const limit = touch ? swipeLimit ?? handoff : handoff;
-              const step = deltaY > 0 && limit === handoff ? deltaY * 1.4 : deltaY;
-              const destination = clamp(lenis.targetScroll + step, Math.max(0, y - lead), Math.min(limit, y + lead));
-              if (touch) {
-                if (event.cancelable) event.preventDefault();
-                lenis.scrollTo(destination, { lerp: .12, programmatic: false });
+            const touch = "touches" in event;
+            if (touch) {
+              // Use a short glide below About, independent of the story speed limit.
+              if (event.type === "touchstart") {
+                swipeOrigin = y;
+                afterAbout = phone && y >= heroBottom - 80;
+                lastMove = event.timeStamp;
+                velocity = 0;
+                viewport = window.innerHeight;
+                pageSwipe = lite && y >= heroBottom - canvas.clientHeight - 1;
+                controlledSwipe = event.touches.length === 1 &&
+                  (lite || y < heroBottom) &&
+                  event.target instanceof Element &&
+                  !event.target.closest("nav, dialog, [role=dialog], textarea, select, [data-lenis-prevent], [data-lenis-prevent-touch], [data-lenis-prevent-vertical]");
+                return true;
+              }
+              if (!controlledSwipe) return true;
+              if (event.type === "touchend") {
+                controlledSwipe = false;
+                if (afterAbout && velocity && event.timeStamp - lastMove < 80) {
+                  const coast = clamp(velocity * 130, -viewport * .32, viewport * .32);
+                  const reach = viewport * .94;
+                  const end = clamp(lenis.targetScroll + coast, swipeOrigin - reach, swipeOrigin + reach);
+                  lenis.scrollTo(end, { lerp: .12, programmatic: false });
+                }
                 return false;
               }
-              data.deltaY = destination - lenis.targetScroll;
+              if (event.touches.length !== 1 || !event.cancelable || Math.abs(deltaX) > Math.abs(deltaY)) return true;
+            } else if (y >= heroBottom && y + deltaY >= heroBottom) {
+              return true;
             }
-            if (!data.deltaY) {
-              if (event.cancelable) event.preventDefault();
+            if (!deltaY) return true;
+
+            const inPage = touch && pageSwipe;
+            if (touch && afterAbout) {
+              const elapsed = Math.max(8, event.timeStamp - lastMove);
+              velocity = deltaY / elapsed;
+              lastMove = event.timeStamp;
+            }
+            const lerp = inPage ? .22 : touch ? touchLerp : wheelLerp;
+            // Allow faster touch movement without amplifying small drags.
+            const chaptersPerSecond = touch && phone ? 3.6 : touch && lite ? 3 : 2.4;
+            const lead = inPage ? viewport * (phone ? .47 : .36) : chaptersPerSecond * chapterPixels / (60 * lerp);
+            // Discard pending momentum immediately when the user reverses.
+            const pending = lenis.targetScroll - y;
+            const base = pending * deltaY < 0 ? y : lenis.targetScroll;
+            const step = phone && touch && !afterAbout ? deltaY * 1.16 : deltaY;
+            const destination = clamp(base + step, y - lead, y + lead);
+            if (touch) {
+              event.preventDefault();
+              // Limit long swipes as well as speed, without snapping to a scene.
+              const reach = pageSwipe ? viewport * (phone ? .94 : .78) : chapterPixels - 1;
+              const backLimit = pageSwipe
+                ? Math.max(swipeOrigin - reach, heroBottom - canvas.clientHeight - chapterPixels + 1)
+                : swipeOrigin - reach;
+              const top = lite
+                ? clamp(destination, backLimit, swipeOrigin + reach)
+                : destination;
+              lenis.scrollTo(top, { lerp, programmatic: false });
               return false;
             }
+            data.deltaY = destination - lenis.targetScroll;
+            if (!data.deltaY && event.cancelable) event.preventDefault();
             return true;
           },
         });
@@ -1207,23 +1248,23 @@ export default function Hero() {
       const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
       master = tl;
 
+      const syncStory = (self: ScrollTrigger) => {
+        chapterPixels = (self.end - self.start) * CHAPTER / TOTAL;
+        heroBottom = self.end + canvas.clientHeight;
+        target = self.progress;
+      };
       const trig = ScrollTrigger.create({
         id: "TECHXETRA-EXODUS",
         trigger: root,
         start: "top top",
-        end: "bottom bottom",
+        end: () => "+=" + (root.offsetHeight - canvas.clientHeight),
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           target = self.progress;
         },
-        onRefresh: (self) => {
-          handoff = self.start + root.offsetHeight - 80;
-          target = self.progress;
-        },
+        onRefresh: syncStory,
       });
-      handoff = trig.start + root.offsetHeight - 80;
-      target = trig.progress;
-      cur = target;
+      syncStory(trig);
 
       /* ---- Cover: we fly through it and leave the known behind ---- */
       if (hint) tl.to(hint, { autoAlpha: 0, duration: 0.1 }, 0);
@@ -1241,6 +1282,7 @@ export default function Hero() {
       }
 
       // Nebulae drift behind the scene; the warm one arrives with the North Star.
+      if (nebA && !phone) tl.fromTo(nebA, { opacity: .68 }, { opacity: 1, duration: COVER_OUT }, INTRO_HOLD);
       if (nebA) tl.to(nebA, { xPercent: -10, yPercent: -7, scale: 1.25, force3D: !lite, duration: TOTAL }, 0);
       if (nebB) {
         tl.fromTo(nebB, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.inOut" }, chapterAt(4));
@@ -1265,7 +1307,7 @@ export default function Hero() {
             tl.to(state, { burst: 1, duration: 0.16, ease: "power2.out" }, at - 0.08);
             tl.to(state, { burst: 0, duration: 0.42, ease: "power2.inOut" }, at + 0.08);
             if (flash) {
-              tl.to(flash, { autoAlpha: 0.16, duration: 0.14 }, at - 0.04);
+              tl.to(flash, { autoAlpha: 0.08, duration: 0.14 }, at - 0.04);
               tl.to(flash, { autoAlpha: 0, duration: 0.34 }, at + 0.1);
             }
           }
@@ -1337,7 +1379,7 @@ export default function Hero() {
         lenis.destroy();
       }
     };
-  }, [assetsReady, isLite]);
+  }, [assetsReady, isLite, phone]);
 
   const lite = isLite === true;
 
@@ -1363,9 +1405,10 @@ export default function Hero() {
 
       <section
         ref={rootRef}
+        data-phone={phone || undefined}
         id="hero"
         style={colorVariables}
-        className={`relative bg-[#030610] ${lite ? "h-[640svh]" : "h-[700svh]"} text-[#e6ecff]`}
+        className={`relative bg-[#030610] ${lite ? "h-[450svh]" : "h-[635svh]"} text-[#e6ecff]`}
       >
         <div className="exodus-scene sticky top-0 h-[100svh] overflow-hidden bg-[#030610]">
           {/* Deep-space colour: slow nebulae behind the scene (blue, violet, teal; amber arrives with the North Star). */}
@@ -1415,7 +1458,6 @@ export default function Hero() {
             <div className={`exodus-cover-content ${cover.cover}`}>
               <div aria-hidden="true" className={cover.horizon} />
               <div aria-hidden="true" className={cover.sky}>
-                <div className={cover.moon} />
                 {[
                   [[4,58],[52,82],[97,49],[151,84],[188,144],[239,133],[256,96]],
                   [[16,70],[57,38],[118,51],[154,99],[214,84],[256,124],[196,148],[154,99]],
@@ -1436,7 +1478,9 @@ export default function Hero() {
                 </div>
                 <p className={cover.edition}>{COPY.cover}</p>
                 <p className={cover.tagline}>{COPY.tagline}</p>
-                <ExcitedButton />
+                <div>
+                  <ExploreButton href="/excited">Count Me In</ExploreButton>
+                </div>
               </div>
               <button type="button" className={`exodus-scroll-hint ${cover.cue}`}>
                 <span className="relative block h-10 w-px overflow-hidden bg-white/25">

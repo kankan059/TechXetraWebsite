@@ -6,7 +6,8 @@ import gsap from "gsap";
 import Lenis from "lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { schedule } from "@/data/schedule";
+import { scheduleDays } from "@/data/schedule";
+import { scheduleApi } from "@/services/schedule-api";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -283,6 +284,46 @@ const css = `
 /* ------------------------------------------------------------------ */
 
 export default function SchedulePage() {
+  const [days, setDays] = useState<ReturnType<typeof scheduleDays> | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let pending = false;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const updated = scheduleDays(await scheduleApi.list(controller.signal));
+        if (!updated.length) throw new Error("Missing festival dates");
+        setDays(previous => JSON.stringify(previous) === JSON.stringify(updated) ? previous : updated);
+        setFailed(false);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        pending = false;
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
+  if (!days) return (
+    <main className="grid min-h-svh place-items-center bg-[#04060f] text-white" role="status">
+      {failed ? <button onClick={() => window.location.reload()}>Schedule unavailable. Try again</button> : "Loading schedule…"}
+    </main>
+  );
+  return <ScheduleTimeline schedule={days} />;
+}
+
+function ScheduleTimeline({ schedule }: { schedule: ReturnType<typeof scheduleDays> }) {
   const [activeDay, setActiveDay] = useState(schedule[0].id);
 
   const rootRef = useRef<HTMLElement>(null);
@@ -781,7 +822,7 @@ export default function SchedulePage() {
       gsap.ticker.remove(tick);
       media.revert();
     };
-  }, [activeDay]);
+  }, [activeDay, schedule]);
 
   const goToEvent = (index: number) => {
     const row = rootRef.current?.querySelectorAll<HTMLElement>("[data-row]")[index];
@@ -934,7 +975,7 @@ export default function SchedulePage() {
                     type="button"
                     data-rail-item
                     data-active={index === 0 ? "true" : "false"}
-                    aria-label={`Go to ${event.title}`}
+                    aria-label={`Go to ${event.title}, approximately ${event.time}`}
                     onClick={() => goToEvent(index)}
                     className="sch-item pointer-events-auto absolute cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
                     style={{
@@ -1080,7 +1121,7 @@ export default function SchedulePage() {
                 {currentDay.theme}
               </h2>
               <p className="mt-4 max-w-[48ch] text-sm leading-7 text-white/65 sm:text-base">
-                Follow the line through the day. Each star is a session.
+                {currentDay.events.length ? "Follow the line through the day. Each star is a session." : "No sessions announced for this day yet."}
               </p>
             </div>
 
@@ -1141,11 +1182,11 @@ export default function SchedulePage() {
                             <StarGlyph className="sch-float h-3 w-3" />
                           </span>
 
-                          <div data-part className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-8">
-                            <span className="font-pixel text-xl leading-none text-white sm:text-2xl">{event.time}</span>
-                            <span className="font-pixel text-[11px] tracking-[0.12em] text-white/55 sm:text-xs">
-                              TO {event.endTime}
+                          <div data-part className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-5">
+                            <span className="font-pixel text-[15px] leading-snug text-white sm:text-xl">
+                              {event.time} – {event.endTime}
                             </span>
+                            <span className="font-body text-xs text-white/70">{event.confirmed ? "IST" : "Approx. IST"}</span>
                           </div>
 
                           <p

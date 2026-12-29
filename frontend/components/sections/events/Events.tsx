@@ -980,7 +980,7 @@ export default function Events() {
               id={event.id}
               data-event-section
               aria-labelledby={`${event.id}-title`}
-              className="relative flex min-h-svh flex-col items-start pb-[calc(64px+env(safe-area-inset-bottom))] pl-5 pr-5 pt-24 min-[600px]:pl-[116px] min-[600px]:pr-8 min-[900px]:justify-center min-[900px]:pb-12 min-[900px]:pr-12 min-[1000px]:pl-[156px] min-[1200px]:pr-16"
+              className="relative flex flex-col items-start px-5 pb-2 pt-20 max-md:last:pb-[calc(88px+env(safe-area-inset-bottom))] min-[600px]:pl-[116px] min-[600px]:pr-8 md:min-h-svh md:pb-[calc(64px+env(safe-area-inset-bottom))] md:pt-24 min-[900px]:justify-center min-[900px]:pb-12 min-[900px]:pr-12 min-[1000px]:pl-[156px] min-[1200px]:pr-16"
               style={{ color: event.foreground }}
             >
               {/* ===== Mobile only (below 768px): glass card ===== */}

@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import ExploreButton from "@/components/ui/ExploreButton";
 import { pastSponsors as configuredPastSponsors, sponsors, type Sponsor } from "@/data/sponser";
 import SponsorHero, { SponsorBackdrop } from "./SponsorHero";
 import SponsorPhoto from "./SponsorPhoto";
@@ -110,9 +109,7 @@ export default function SponsorPage({ pastSponsors = configuredPastSponsors }: {
             <h2 className="text-balance text-2xl font-semibold tracking-tight text-white md:text-3xl">Have a partnership in mind?</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">Tell the TechXetra team which part of the festival you’d like to support.</p>
           </div>
-          <Link href="/contact" className="inline-flex items-center gap-4 rounded-full bg-white px-6 py-3 text-sm font-bold text-slate-950 shadow-[inset_0_-4px_6px_#818cf866] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,1.8,.35,1)] hover:scale-105 active:scale-95">
-            Contact the team <ArrowUpRight size={18} aria-hidden />
-          </Link>
+          <ExploreButton href="/contact">Contact the team</ExploreButton>
         </div>
       </div>
     </section>

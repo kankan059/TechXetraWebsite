@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import ExploreButton from "@/components/ui/ExploreButton";
 import { useRef, useState } from "react";
 import SectionTitle from "@/components/ui/SectionTitle";
 import styles from "./GalleryGlimpse.module.css";
@@ -65,7 +65,7 @@ export default function GalleryGlimpse({ photos }: { photos: Photo[] }) {
         <button type="button" onClick={() => move(-1)} aria-label="Previous photo">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
         </button>
-        <Link href="/gallery">Explore Gallery</Link>
+        <ExploreButton href="/gallery">Explore Gallery</ExploreButton>
         <button type="button" onClick={() => move(1)} aria-label="Next photo">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
         </button>

@@ -6,7 +6,6 @@
   isolation: isolate;
   color: #f1f6ff;
   font-family: var(--font-gotham-book), sans-serif;
-  background: radial-gradient(ellipse 55% 42% at 50% 48%, #12346550, transparent);
 }
 .meta {
   position: absolute;
@@ -50,21 +49,8 @@
   text-shadow: 0 1px 6px #020815;
 }
 .center > div:last-child { margin-top: clamp(20px, 3.6svh, 42px); }
-.center a { box-shadow: 0 0 32px #67caff30; }
-.center a:hover { box-shadow: 0 0 32px #67caff66; transform: translateY(-3px); }
 .horizon, .sky { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
 
-.moon {
-  position: absolute;
-  left: 12%;
-  top: 21%;
-  width: clamp(46px, 5.8vw, 112px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 26% 36%, #070d20 47%, #101c39 63%, #32598a 73%, #a5dafa 79%, #ecfcff);
-  box-shadow: inset -1px -1px 1px #a4dbff, 3px 3px 20px #589fff33;
-  opacity: .88;
-}
 .horizon {
   background:
     radial-gradient(ellipse 26% 11% at 44% 84%, #61dfff66, transparent),
@@ -93,6 +79,7 @@
 }
 .sky { transition: translate .32s ease-out; }
 .sky svg {
+  opacity: .38;
   position: absolute;
   width: min(24vw, 350px);
   top: 47%;
@@ -151,7 +138,6 @@
   .title { transform: scale(1.04); }
 }
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
-  .moon { display: none; }
   .horizon {
     background: radial-gradient(ellipse 85% 22% at 50% 87%,
       #61caff66, #4488ed40 32%, #3154bc1c 60%, #19286008 82%, transparent);
@@ -174,7 +160,7 @@
   .title span { font-size: 10.25vw; }
 }
 @media (max-height: 650px) {
-  .meta, .moon { display: none; }
+  .meta { display: none; }
   .cue > span:first-child { height: 20px; }
   .center { transform: translateY(2svh) scale(.85); }
 }
@@ -187,3 +173,10 @@
   .cue { bottom: 2%; right: 1%; }
   .horizon::before { top: 89%; }
 }
+
+.title [data-title-part="x"] img {
+  filter: grayscale(1) brightness(2.15) contrast(1.2) drop-shadow(0 0 7px #52bcff55) !important;
+}
+.title [data-title-part] span { filter: none !important; }
+.horizon { opacity: .68; }
+.sky svg { filter: none; }
