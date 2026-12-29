@@ -1,5 +1,7 @@
 "use client";
 
+import { registrationNotice } from "@/lib/event-availability";
+
 import { useEffect, useRef, useState, use, useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
@@ -1044,12 +1046,17 @@ export default function EventDetailPage({
     { id: "registration-guide", label: "How to register" },
   ].filter(Boolean) as { id: string; label: string }[];
 
-  const statusOpen = event.status === "OPEN";
+  const notice = registrationNotice(event);
+  const statusOpen = !notice;
 
   /* Registration actions (same handlers as before, new look). */
   const actions = (
     <div className="space-y-3">
-      {isTeamEvent ? (
+      {notice ? (
+        <p className="rounded-xl border border-white/15 bg-white/5 p-4 text-center font-semibold text-white">
+          {notice}
+        </p>
+      ) : isTeamEvent ? (
         <>
           <button type="button" onClick={handleStartTeamRegistration} className={`${BTN_PRIMARY} cursor-pointer`}>
             <Users className="h-4 w-4" />
@@ -1133,7 +1140,7 @@ export default function EventDetailPage({
                   <span className="ev-ring absolute inset-0 rounded-full bg-current" />
                   <span className="relative h-2 w-2 rounded-full bg-current" />
                 </span>
-                {event.status}
+                {notice || event.status}
               </span>
             </div>
 
@@ -1215,9 +1222,9 @@ export default function EventDetailPage({
                     : "Solo Event"}
                 </Fact>
                 <Fact icon={<CheckCircle className="h-4 w-4 text-[#6FF0C8]" />} label="Availability">
-                  {event.seats_remaining !== null
+                  {notice || (event.seats_remaining !== null
                     ? `${event.seats_remaining} seats remaining`
-                    : "Seats available"}
+                    : "Seats available")}
                 </Fact>
               </dl>
 
@@ -1516,7 +1523,7 @@ export default function EventDetailPage({
               ) : (
                 <div className="ev-tile mt-6 p-4 text-[13px] leading-6 text-white/75">
                   <p className={`${FONT.display} text-sm text-white`}>
-                    {event.organizer || meta.organizer || "TechXetra 2026 Core Organizing Committee"}
+                    {event.organizer || meta.organizer || "TechXetra 2027 Core Organizing Committee"}
                   </p>
                   <p className="mt-1.5">
                     For queries or assistance, contact the festival desk at {event.venue || "the festival grounds"} or reach out to our team at{" "}

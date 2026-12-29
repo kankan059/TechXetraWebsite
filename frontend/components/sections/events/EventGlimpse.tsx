@@ -1,6 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import ExploreButton from "@/components/ui/ExploreButton";
 import SectionTitle from "@/components/ui/SectionTitle";
+import { DEFAULT_POSTERS } from "@/data/event";
 import React, { useEffect, useRef, useState } from "react";
 
 type Poster = {
@@ -16,10 +19,6 @@ type Props = {
   buttonText?: string;
 };
 
-const DEFAULT_POSTERS: Poster[] = Array.from({ length: 6 }, (_, i) => ({
-  src: `https://picsum.photos/seed/event-glimpse-${i + 1}/600/800`,
-  alt: `Event image ${i + 1}`,
-}));
 
 type Layout = {
   w: number;
@@ -88,6 +87,7 @@ export default function EventGlimpse({
   const rootRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const glowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const layoutRef = useRef<Layout | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
 
@@ -114,10 +114,9 @@ export default function EventGlimpse({
       const gap = mobile ? 12 : tablet ? 18 : 22;
       const step = cardW + gap;
 
-      const count = Math.max(
-        posters.length,
-        Math.ceil((w + 3 * step) / step)
-      );
+      // Keep a complete poster sequence at the wrap point.
+      const cycle = posters.length || 1;
+      const count = Math.ceil((w / step + 3) / cycle) * cycle;
 
       const next: Layout = {
         w,
@@ -156,6 +155,7 @@ export default function EventGlimpse({
     let offset = 0;
     let boost = 0;
     let dragging = false;
+    let hovering = false;
     let lastX = 0;
     let lastMoveT = 0;
     let dragV = 0;
@@ -175,9 +175,9 @@ export default function EventGlimpse({
 
       const base =
         (L.mobile ? speed * 0.7 : speed) *
-        (reduced ? 0.35 : 1);
+        (reduced ? 0 : 1);
 
-      if (!dragging) {
+      if (!dragging && !hovering) {
         boost *= Math.exp(-2.6 * dt);
         offset += (base + boost) * dt;
       }
@@ -211,7 +211,8 @@ export default function EventGlimpse({
           1
         )}px) rotateY(${ry.toFixed(2)}deg)`;
 
-        el.style.setProperty("--sk", `${(-t * 5).toFixed(2)}deg`);
+        const glow = glowRefs.current[i];
+        if (glow) glow.style.transform = "translate3d(" + left.toFixed(1) + "px,0,0)";
       }
     };
 
@@ -222,6 +223,7 @@ export default function EventGlimpse({
     const onScroll = () => {
       const d = window.scrollY - lastScrollY;
       lastScrollY = window.scrollY;
+      if (reduced || hovering || !visible) return;
       boost = clamp(boost + d * 2.5, -900, 900);
     };
 
@@ -233,6 +235,8 @@ export default function EventGlimpse({
 
     const onDown = (e: PointerEvent) => {
       dragging = true;
+      hovering = false;
+      if (e.target instanceof Element) e.target.closest(".eg-card")?.classList.add("eg-pressed");
       lastX = e.clientX;
       lastMoveT = performance.now();
       dragV = 0;
@@ -261,9 +265,17 @@ export default function EventGlimpse({
       if (!dragging) return;
 
       dragging = false;
+      stage.querySelector(".eg-pressed")?.classList.remove("eg-pressed");
       stage.style.cursor = "grab";
-      boost = clamp(dragV * 0.6, -900, 900);
+      boost = reduced ? 0 : clamp(dragV * 0.6, -900, 900);
     };
+
+    const onHover = (e: PointerEvent) => {
+      hovering = e.pointerType === "mouse" && !dragging &&
+        e.target instanceof Element && !!e.target.closest(".eg-card");
+      if (hovering) boost = 0;
+    };
+    const onLeave = () => { hovering = false; };
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -282,6 +294,8 @@ export default function EventGlimpse({
     stage.addEventListener("wheel", onWheel, {
       passive: true,
     });
+    stage.addEventListener("pointerover", onHover);
+    stage.addEventListener("pointerleave", onLeave);
     stage.addEventListener("pointerdown", onDown);
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerup", onUp);
@@ -293,6 +307,8 @@ export default function EventGlimpse({
 
       window.removeEventListener("scroll", onScroll);
       stage.removeEventListener("wheel", onWheel);
+      stage.removeEventListener("pointerover", onHover);
+      stage.removeEventListener("pointerleave", onLeave);
       stage.removeEventListener("pointerdown", onDown);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerup", onUp);
@@ -474,71 +490,69 @@ export default function EventGlimpse({
           );
         }
 
-        /* Button */
-
-        .event-glimpse .eg-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 14px;
-          padding: 7px 8px 7px 26px;
-          border-radius: 999px;
-          font-size: 14px;
-          font-weight: 600;
-          letter-spacing: .05em;
-          text-decoration: none;
-          color: #fff;
-          background: rgba(0, 0, 0, .65);
-          border: 1px solid rgba(85, 223, 255, .5);
-          box-shadow: 0 0 22px rgba(85, 223, 255, .16);
-          transition:
-            transform .3s ease,
-            box-shadow .3s ease,
-            border-color .3s ease;
-        }
-
-        .event-glimpse .eg-btn:hover {
-          transform: translateY(-2px);
-          border-color: rgba(85, 223, 255, .95);
-          box-shadow: 0 0 30px rgba(85, 223, 255, .35);
-        }
-
-        .event-glimpse .eg-btn i {
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: #55DFFF;
-          color: #001417;
-          transition: transform .3s ease;
-        }
-
-        .event-glimpse .eg-btn:hover i {
-          transform: translateX(3px);
-        }
-
         /* Cards */
 
         .event-glimpse .eg-card {
           position: absolute;
           left: 0;
           top: 0;
-          overflow: hidden;
-          border-radius: 4px;
           will-change: transform;
           backface-visibility: hidden;
-          box-shadow: 0 12px 38px rgba(0, 0, 0, .35);
         }
 
-        .event-glimpse .eg-card img {
-          display: block;
+        /* The small blurred copies move behind the entire deck, never over another poster. */
+        .event-glimpse .eg-ambient {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          mask-image: linear-gradient(transparent, black 34%, black 66%, transparent);
+        }
+        .event-glimpse .eg-light {
+          position: absolute;
+          top: 50%;
+          display: grid;
+          place-items: center;
+        }
+        .event-glimpse .eg-light img {
+          position: absolute;
+          width: 36%;
+          height: auto;
+          filter: blur(11px) saturate(1.3);
+          transform: scale(3.35);
+          opacity: .38;
+        }
+        .event-glimpse .eg-glass {
+          position: relative;
+          height: 100%;
+          padding: 4px;
+          border-radius: 20px;
+          background: linear-gradient(145deg, #ffffffc4, #ffffff28 35%, #ffffff12 60%, #ffffff85);
+          box-shadow: inset 0 1px 2px #fff9, inset 0 -2px 3px #ffffff45, 0 14px 24px #04061577;
+          transition: transform .45s cubic-bezier(.2,1.7,.4,1);
+          pointer-events: none;
+        }
+        .event-glimpse .eg-glass img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          pointer-events: none;
+          border-radius: 16px;
         }
-
+        .event-glimpse .eg-glass::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background: linear-gradient(118deg, transparent 35%, #ffffff32 48%, transparent 60%) 100% 0 / 300% 100%;
+          box-shadow: inset 0 3px 5px #fff4;
+          transition: background-position .75s ease;
+        }
+        @media (hover: hover) {
+          .event-glimpse .eg-card:hover .eg-glass {
+            transform: translateY(-6px) scale(1.045);
+          }
+          .event-glimpse .eg-card:hover .eg-glass::after { background-position: 0 0; }
+        }
+        .event-glimpse .eg-card.eg-pressed .eg-glass { transform: scale(1.025,.94); }
         /* Tablet */
 
         @media (min-width: 641px) and (max-width: 1023px) {
@@ -550,16 +564,6 @@ export default function EventGlimpse({
         /* Mobile */
 
         @media (max-width: 640px) {
-          .event-glimpse .eg-btn {
-            font-size: 13px;
-            padding: 6px 7px 6px 20px;
-          }
-
-          .event-glimpse .eg-btn i {
-            width: 34px;
-            height: 34px;
-          }
-
           .event-glimpse .eg-constellation {
             width: 155px;
             opacity: 0.68;
@@ -580,7 +584,7 @@ export default function EventGlimpse({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .event-glimpse .eg-btn {
+          .event-glimpse .eg-glass, .event-glimpse .eg-glass::after {
             transition: none;
           }
         }
@@ -588,17 +592,27 @@ export default function EventGlimpse({
 
       {/* Section heading */}
       <header className="relative z-[7] mb-4 pl-5 sm:mb-6 sm:pl-10 md:pl-16 lg:pl-24">
-        <SectionTitle title="Events" align="left" />
+        <SectionTitle interactive title="Events" align="center" />
       </header>
 
       {/* Carousel */}
       <div
-        className="relative z-[2] w-full overflow-hidden"
+        className="relative z-[2] w-full"
         style={{
+          paddingBlock: "clamp(64px, 7vw, 110px)",
+          marginBlock: "clamp(-110px, -7vw, -64px)",
           WebkitMaskImage: maskEdge,
           maskImage: maskEdge,
         }}
       >
+        <div className="eg-ambient" aria-hidden="true">
+          {layout && items.map((p, i) => (
+            <div key={i} className="eg-light" style={{ width: layout.cardW }}
+              ref={(el) => { glowRefs.current[i] = el; }}>
+              <Image src={p.src} alt="" width={80} height={120} unoptimized draggable={false} />
+            </div>
+          ))}
+        </div>
         <div
           ref={stageRef}
           style={{
@@ -627,13 +641,18 @@ export default function EventGlimpse({
                   transform: "translate3d(-9999px,0,0)",
                 }}
               >
-                <img
-                  src={p.src}
-                  alt={p.alt || `Event image ${i + 1}`}
-                  draggable={false}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <div className="eg-glass">
+                  <Image
+                    width={layout.cardW}
+                    height={layout.cardH}
+                    unoptimized
+                    src={p.src}
+                    alt={p.alt || `Event image ${i + 1}`}
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
               </div>
             ))}
         </div>
@@ -641,24 +660,7 @@ export default function EventGlimpse({
 
       {/* Explore button */}
       <div className="relative z-[7] mt-4 flex justify-center sm:mt-5">
-        <a href={href} className="eg-btn">
-          {buttonText}
-          <i>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </i>
-        </a>
+        <ExploreButton href={href}>{buttonText}</ExploreButton>
       </div>
     </section>
   );

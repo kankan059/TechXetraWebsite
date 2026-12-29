@@ -1,5 +1,7 @@
 "use client";
 
+import { registrationNotice } from "@/lib/event-availability";
+
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -491,7 +493,7 @@ export default function EventCard({
                 ) : (
                   <div className="ec-poster-fallback">
                     <span className="text-[8px] tracking-[0.18em] text-white/60 [font-family:var(--font-pixel)]">
-                      TECHXETRA 2026
+                      TECHXETRA 2027
                     </span>
                     <span
                       className="text-[9px] uppercase tracking-[0.14em] [font-family:var(--font-pixel)]"
@@ -506,6 +508,11 @@ export default function EventCard({
                 )}
 
                 <span aria-hidden="true" className="ec-fade" />
+                {registrationNotice(event) && (
+                  <span className="pointer-events-none absolute left-1/2 top-4 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/25 bg-slate-950/95 px-4 py-1.5 font-body text-sm font-semibold text-white">
+                    {registrationNotice(event)}
+                  </span>
+                )}
                 <span aria-hidden="true" className="ec-brk tr" />
                 <span aria-hidden="true" className="ec-brk bl" />
 
@@ -522,7 +529,7 @@ export default function EventCard({
             <div className="ec-type ec-cutsm">
               <div className="ec-type-fill ec-cutsm">
                 <span className="ec-tag [font-family:var(--font-pixel)]">{categoryLabel}</span>
-                <span className="ec-tag-label [font-family:var(--font-pixel)]">TechXetra 2026</span>
+                <span className="ec-tag-label [font-family:var(--font-pixel)]">TechXetra 2027</span>
                 <span aria-hidden="true" className="ec-bars"><i /><i /><i /></span>
               </div>
             </div>

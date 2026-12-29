@@ -287,7 +287,7 @@ const groupLabel =
 /* Component                                                           */
 /* ------------------------------------------------------------------ */
 
-export default function EventsDirectory() {
+export default function EventsDirectory({ initialCategory = "ALL" }: { initialCategory?: string }) {
   const pageRef = useRef<HTMLElement>(null);
 
   const [catalog, setCatalog] = useState<FestCatalog | null>(null);
@@ -297,7 +297,7 @@ export default function EventsDirectory() {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedDay, setSelectedDay] = useState("ALL");
   const [teamFilter, setTeamFilter] = useState<"ALL" | "SOLO" | "TEAM">(
     "ALL"
@@ -741,7 +741,7 @@ export default function EventsDirectory() {
               </p>
               <span className="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent" />
               <span className="hidden text-[9px] tracking-[0.2em] text-white/40 sm:block [font-family:var(--font-pixel)]">
-                TECHXETRA 2026
+                TECHXETRA 2027
               </span>
             </div>
 
@@ -862,7 +862,7 @@ export default function EventsDirectory() {
                 id="gate-pass-title"
                 className="text-[clamp(1.9rem,4vw,2.8rem)] leading-[1.08] tracking-[-0.035em] [font-family:var(--font-gotham-bold)]"
               >
-                TechXetra 2026 gate pass
+                TechXetra 2027 gate pass
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-[#F5F0DE]/75">
                 General entry to the festival grounds, tech exhibitions,

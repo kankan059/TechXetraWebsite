@@ -310,7 +310,7 @@ const Team = () => {
 
         <div data-hero-inner className="relative flex w-full max-w-3xl flex-col items-center">
           <p className="mb-6 text-[9px] uppercase tracking-[0.34em] text-[#A9B5E8]/85 sm:text-[10px] [font-family:var(--font-pixel)]">
-            TechXetra 2026
+            TechXetra 2027
           </p>
 
           <h1 className="m-0 bg-gradient-to-b from-white via-[#D4D5DE] to-[#5E6272] bg-clip-text text-[clamp(2.8rem,10vw,7rem)] font-normal leading-[0.98] tracking-[-0.055em] text-transparent [font-family:var(--font-roboto)]">

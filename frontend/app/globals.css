@@ -726,3 +726,24 @@ main.sphere-main {
     transform: translateY(-0.65rem);
   }
 }
+/* With motion reduced, the browser handles touch momentum instead of Lenis. */
+@media (max-width: 1023px) and (pointer: coarse) and (hover: none) {
+  @media (prefers-reduced-motion: reduce) {
+    html:has(#hero[data-phone]) {
+      scroll-snap-type: y proximity;
+      /* Keep the proximity zone small enough for short vertical drags. */
+      scroll-padding-bottom: 80svh;
+    }
+    #hero[data-phone] ~ #about ~ section {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      scroll-margin-top: 72px;
+    }
+  }
+  #hero[data-phone] .tx-glow {
+    display: none;
+  }
+  #hero[data-phone] .exodus-neb-a {
+    opacity: .68;
+  }
+}

@@ -1,6 +1,8 @@
 
 "use client";
 
+import { registrationNotice } from "@/lib/event-availability";
+
 import Link from "next/link";
 import {
   useCallback,
@@ -125,8 +127,7 @@ export default function NonTechnicalEvents() {
           return (
             !isTechnical &&
             !isEsports &&
-            event.status !== "DRAFT" &&
-            event.status !== "CANCELLED"
+            event.status !== "DRAFT"
           );
         })
       );
@@ -594,7 +595,9 @@ export default function NonTechnicalEvents() {
               </div>
 
               <div className="sticky bottom-0 z-20 mt-auto shrink-0 border-t border-white/15 bg-[#101F26] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 min-[640px]:px-7">
-                {selectedMetadata.registration_url ||
+                {registrationNotice(selectedEvent) ? (
+                  <p className="rounded-xl bg-white/10 px-5 py-3 text-center font-semibold text-white">{registrationNotice(selectedEvent)}</p>
+                ) : selectedMetadata.registration_url ||
                   selectedMetadata.registrationUrl ? (
                   <a
                     href={

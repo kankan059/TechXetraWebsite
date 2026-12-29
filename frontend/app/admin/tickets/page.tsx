@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Search,
+  ChevronDown,
+  Sparkle,
+  Star,
+  X,
   ArrowRight,
   ShieldAlert,
   History,
@@ -12,14 +16,15 @@ import {
   AlertCircle,
   Camera,
   QrCode,
-  CheckCircle2,
   Clock3,
   ExternalLink,
   LoaderCircle,
   UserRound,
 } from "lucide-react";
-import TicketQrScanner from "@/components/admin/TicketQrScanner";
+import AdmissionScanner, { type ScannerActions } from "@/components/admin/AdmissionScanner";
 import { adminApi } from "@/services/admin-api";
+import "./tickets.css";
+import ScanHistory from "@/components/staff/ScanHistory";
 import type { AdminTicket } from "@/types/api";
 
 type TicketReviewData = AdminTicket & {
@@ -29,8 +34,6 @@ type TicketReviewData = AdminTicket & {
 
 type TicketReview = {
   ticket: TicketReviewData;
-  scannedToken: string | null;
-  qrVerified: boolean;
 };
 
 function parseTicketInput(value: string) {
@@ -58,7 +61,9 @@ export default function AdminTicketsSearchPage() {
   const router = useRouter();
   const [ticketIdInput, setTicketIdInput] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [scanning, setScanning] = useState(false);
+  const scanner = useRef<ScannerActions>(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const refreshHistory = useCallback(() => setHistoryVersion(n => n + 1), []);
   const [loadingTicket, setLoadingTicket] = useState(false);
   const [ticketReview, setTicketReview] = useState<TicketReview | null>(null);
 
@@ -68,21 +73,18 @@ export default function AdminTicketsSearchPage() {
       setError(null);
       try {
         const { ticketId, scannedToken } = parseTicketInput(value);
+        if (scannedToken) {
+          scanner.current?.inspect(scannedToken);
+          setTicketIdInput("");
+          return;
+        }
         if (!ticketId) {
           setError("Enter a ticket ID or scan a ticket QR code.");
           return;
         }
         setLoadingTicket(true);
         const ticket = (await adminApi.tickets.get(ticketId)) as TicketReviewData;
-        const currentQrToken = ticket.qrToken ?? ticket.qr_token;
-        setTicketReview({
-          ticket,
-          scannedToken,
-          qrVerified:
-            scannedToken !== null &&
-            currentQrToken === scannedToken &&
-            ticket.status === "ACTIVE",
-        });
+        setTicketReview({ ticket });
       } catch (inspectionError: unknown) {
         setError(
           inspectionError instanceof Error
@@ -101,25 +103,11 @@ export default function AdminTicketsSearchPage() {
     void loadTicket(ticketIdInput);
   };
 
-  const handleScan = useCallback(
-    (value: string) => {
-      setScanning(false);
-      void loadTicket(value);
-    },
-    [loadTicket],
-  );
-
-  const toggleScanner = () => {
-    setError(null);
-    setScanning((current) => !current);
-  };
-
-  const scanNextTicket = () => {
+  const clearSearch = useCallback(() => {
     setTicketReview(null);
     setError(null);
     setTicketIdInput("");
-    setScanning(true);
-  };
+  }, []);
 
   const reviewedTicket = ticketReview?.ticket;
   const ticketType =
@@ -136,56 +124,64 @@ export default function AdminTicketsSearchPage() {
     null;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#55DFFF]">
-          TICKET LIFECYCLE & SECURITY
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          Ticket Supervision & Check-in Overrides
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-400">
-          Inspect cryptographic passes, review scan logs, rotate leaked QR codes,
-          reissue passes, or undo accidental check-ins.
-        </p>
+    <div className="tx-tickets space-y-6">
+      <div className="ticket-banner">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Tickets &amp; check-in</h1>
+          <p className="mt-2 text-sm text-slate-300">Find a pass or scan a QR code to review entry.</p>
+        </div>
+        <div className="ticket-art" aria-hidden="true">
+          <Sparkle size={22} fill="currentColor" />
+          <span><Star size={31} fill="currentColor" /></span>
+          <Sparkle size={14} fill="currentColor" />
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-[#0C1017] p-5 sm:p-7">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-[#55DFFF]/10 p-2.5 text-[#55DFFF]">
-              <Search className="h-5 w-5" />
-            </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="tx-glass ticket-panel p-5 sm:p-7">
+          <div className="flex items-center gap-4">
+            <div className="tx-gem"><Search size={24} /></div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Enter ticket details</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Load a ticket by ID or paste its full QR token, such as{" "}
-                <span className="font-mono text-cyan-300">tx1.tkt_...</span>.
+              <h2 className="text-lg font-semibold text-white">Ticket lookup</h2>
+              <p className="mt-1 text-sm text-slate-300">
+                Enter an ID or paste a full QR token.
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleSearch} className="mt-5 space-y-3">
+          <form onSubmit={handleSearch} className="mt-6 space-y-4">
             <label htmlFor="ticket-lookup" className="sr-only">
               Ticket ID or QR token
             </label>
-            <input
-              id="ticket-lookup"
-              type="text"
-              value={ticketIdInput}
-              onChange={(e) => {
-                setTicketIdInput(e.target.value);
-                setError(null);
-              }}
-              placeholder="Ticket ID or paste QR token"
-              autoComplete="off"
-              disabled={loadingTicket}
-              className="min-h-12 w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#55DFFF] focus:ring-2 focus:ring-[#55DFFF]/20"
-            />
+            <div className="relative">
+              <input
+                id="ticket-lookup"
+                type="text"
+                value={ticketIdInput}
+                onChange={(e) => {
+                  setTicketIdInput(e.target.value);
+                  setError(null);
+                }}
+                placeholder="Ticket ID or QR token" spellCheck={false}
+                autoComplete="off"
+                disabled={loadingTicket}
+                className="ticket-input"
+              />
+              {ticketIdInput && !loadingTicket && (
+                <button type="button" aria-label="Clear ticket lookup"
+                  className="absolute right-1 top-1 grid size-11 place-items-center rounded-full text-slate-300 hover:bg-white/10"
+                  onClick={() => {
+                    clearSearch();
+                    document.getElementById("ticket-lookup")?.focus();
+                  }}>
+                  <X size={18} />
+                </button>
+              )}
+            </div>
             <button
               type="submit"
               disabled={loadingTicket || !ticketIdInput.trim()}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#55DFFF] px-5 py-3 text-sm font-semibold text-black transition hover:bg-[#55DFFF]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DFFF] disabled:cursor-not-allowed disabled:opacity-50"
+              className="tx-action tx-primary min-h-12 w-full disabled:cursor-not-allowed"
             >
               {loadingTicket ? (
                 <>
@@ -201,51 +197,30 @@ export default function AdminTicketsSearchPage() {
             </button>
           </form>
 
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-            QR tokens are checked against the current ticket. Entering an ID
-            loads the record but does not verify its QR code or check anyone in.
+          <p className="ticket-note">
+            An ID opens the record. Only a QR token can verify the pass.
           </p>
+          {error && (
+            <div role="alert" className="mt-4 flex gap-2 rounded-2xl border border-red-300/20 bg-red-400/10 p-4 text-sm text-red-200">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#0C1017] p-5 sm:p-7">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-[#55DFFF]/10 p-2.5 text-[#55DFFF]">
-              <QrCode className="h-5 w-5" />
-            </div>
-            <div className="flex-1">
+        <section className="tx-glass ticket-panel ticket-camera p-5 sm:p-7">
+          <div className="flex items-center gap-4">
+            <div className="tx-gem"><QrCode size={24} /></div>
+            <div>
               <h2 className="text-lg font-semibold text-white">Scan ticket QR</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Scan a ticket to verify it and review the attendee here.
-              </p>
+              <p className="mt-1 text-sm text-slate-300">Review the attendee before accepting entry.</p>
             </div>
           </div>
 
-          {loadingTicket ? (
-            <div className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] text-sm text-slate-300">
-              <LoaderCircle className="h-4 w-4 animate-spin text-[#55DFFF]" />
-              Verifying ticket...
-            </div>
-          ) : scanning ? (
-            <div className="mt-5">
-              <TicketQrScanner
-                onDetected={handleScan}
-                onClose={() => setScanning(false)}
-              />
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={toggleScanner}
-              className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#55DFFF]/40 bg-[#55DFFF]/10 px-5 py-3 text-sm font-semibold text-[#55DFFF] transition hover:border-[#55DFFF] hover:bg-[#55DFFF]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DFFF]"
-            >
-              <Camera className="h-4 w-4" />
-              Open camera scanner
-            </button>
-          )}
+          <AdmissionScanner ref={scanner} admin onStart={clearSearch} onRecorded={refreshHistory} />
 
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-            Camera permission is requested only when scanning starts. The
-            attendee summary stays here; ticket controls are optional.
+          <p className="ticket-note">
+            Camera access is requested only when you start scanning.
           </p>
         </section>
       </div>
@@ -253,40 +228,11 @@ export default function AdminTicketsSearchPage() {
       {ticketReview && reviewedTicket && (
         <section
           aria-live="polite"
-          className="overflow-hidden rounded-2xl border border-white/10 bg-[#0C1017]"
+          className="tx-glass ticket-record overflow-hidden"
         >
-          <div
-            className={`flex items-start gap-3 border-b border-white/10 p-5 sm:p-6 ${
-              ticketReview.qrVerified
-                ? "bg-emerald-400/[0.07]"
-                : "bg-amber-400/[0.06]"
-            }`}
-          >
-            {ticketReview.qrVerified ? (
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-300" />
-            ) : (
-              <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" />
-            )}
-            <div>
-              <h2
-                className={`text-lg font-semibold ${
-                  ticketReview.qrVerified ? "text-emerald-200" : "text-amber-100"
-                }`}
-              >
-                {ticketReview.qrVerified
-                  ? "QR verified"
-                  : ticketReview.scannedToken
-                    ? "QR needs review"
-                    : "Ticket record loaded"}
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                {ticketReview.qrVerified
-                  ? "This QR matches the current server-issued code for an active ticket. Review the attendee and pass details before continuing."
-                  : ticketReview.scannedToken
-                    ? "This QR does not match the current code for an active ticket. It may be outdated, invalid, or inactive."
-                    : "The record was found by ID, but its QR code has not been verified."}
-              </p>
-            </div>
+          <div className="border-b border-white/10 p-5">
+            <h2 className="text-lg font-semibold text-white">Ticket record loaded</h2>
+            <p className="mt-1 text-sm text-slate-300">ID lookup only. Scan the QR to review entry.</p>
           </div>
 
           <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
@@ -319,10 +265,10 @@ export default function AdminTicketsSearchPage() {
               </p>
             </div>
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-              <p className="text-xs text-slate-400">Event check-in</p>
+              <p className="text-xs text-slate-400">Check-in</p>
               <p className="mt-1 flex items-center gap-2 font-semibold text-white">
                 <Clock3 className="h-4 w-4 text-[#55DFFF]" />
-                {checkedInAt ? "Already checked in" : "Not checked in"}
+                {checkedInAt || reviewedTicket.status === "USED" ? "Already verified" : "Not checked in"}
               </p>
               {checkedInAt && (
                 <p className="mt-1 text-xs text-slate-400">
@@ -335,7 +281,7 @@ export default function AdminTicketsSearchPage() {
           <div className="flex flex-col gap-3 border-t border-white/10 p-5 sm:flex-row sm:justify-end sm:p-6">
             <button
               type="button"
-              onClick={scanNextTicket}
+              onClick={() => scanner.current?.open()}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-[#55DFFF]/40 hover:text-[#55DFFF]"
             >
               <Camera className="h-4 w-4" />
@@ -354,57 +300,33 @@ export default function AdminTicketsSearchPage() {
               <ExternalLink className="h-4 w-4" />
             </button>
           </div>
-          <p className="px-5 pb-5 text-xs leading-relaxed text-slate-500 sm:px-6 sm:pb-6">
-            This page verifies and reviews the ticket only. No admission or
-            check-in is performed. Open ticket management only if you need to
-            revoke, rotate, or review its scan history.
+          <p className="px-5 pb-5 text-xs leading-relaxed text-slate-300 sm:px-6 sm:pb-6">
+            Looking up an ID does not check anyone in. Open Manage ticket for scan history and pass controls.
           </p>
         </section>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-200"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+      <section aria-labelledby="ticket-guide">
+        <h2 id="ticket-guide" className="mb-4 text-lg font-semibold">Ticket management guide</h2>
+        <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { icon: History, label: "Scan history", tone: "mint", text: "Open Manage ticket to see when a pass was scanned, who scanned it and why entry was denied." },
+            { icon: Undo2, label: "Undo check-in", tone: "apricot", text: "Use this after an accidental check-in to restore a single-use event admission." },
+            { icon: RotateCw, label: "Rotate QR token", tone: "blue", text: "If a QR code leaks, rotate the token to invalidate old copies while keeping the pass active." },
+            { icon: ShieldAlert, label: "Revoke & reissue", tone: "rose", text: "Use the ticket controls to revoke a pass or reissue it to another student ID." },
+          ].map(({ icon: Icon, label, tone, text }) => (
+            <details key={tone} className="tx-glass ticket-tip" data-tone={tone}>
+              <summary>
+                <span className="tx-gem"><Icon size={20} /></span>
+                {label}
+                <ChevronDown size={16} className="ml-auto shrink-0" />
+              </summary>
+              <p className="px-5 pb-5 text-sm leading-relaxed text-slate-200">{text}</p>
+            </details>
+          ))}
         </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0C1017] p-5">
-          <History className="h-6 w-6 text-[#55DFFF]" />
-          <h3 className="mt-3 text-sm font-semibold text-white">Full Scan Trail</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Audit every admission, denial reason, and scanning staff volunteer timestamp.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0C1017] p-5">
-          <Undo2 className="h-6 w-6 text-amber-400" />
-          <h3 className="mt-3 text-sm font-semibold text-white">Undo Check-in</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Safely reset single-use event admissions if scanned prematurely or by mistake.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0C1017] p-5">
-          <RotateCw className="h-6 w-6 text-cyan-400" />
-          <h3 className="mt-3 text-sm font-semibold text-white">Rotate QR Token</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Instantly invalidate screenshots or leaked passes while keeping ticket active.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0C1017] p-5">
-          <ShieldAlert className="h-6 w-6 text-red-400" />
-          <h3 className="mt-3 text-sm font-semibold text-white">Revoke & Reissue</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Revoke passes for disciplinary reasons or transfer ownership to a new student ID.
-          </p>
-        </div>
-      </div>
+      </section>
+      <ScanHistory admin version={historyVersion} />
     </div>
   );
 }

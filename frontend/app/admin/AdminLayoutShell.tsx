@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import "./workspace.css";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminTopbar from "@/components/admin/AdminTopbar";
 
@@ -23,7 +24,7 @@ export default function AdminLayoutShell({
   }, [menuOpen]);
 
   return (
-    <div className="min-h-screen bg-[#060a16] text-white">
+    <div className="tx-workspace min-h-screen text-white">
       <AdminSidebar
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -35,7 +36,7 @@ export default function AdminLayoutShell({
           onMenuClick={() => setMenuOpen((isOpen) => !isOpen)}
         />
 
-        <main className="min-h-[calc(100vh-4.5rem)] bg-[radial-gradient(ellipse_at_top_right,rgba(49,106,163,0.10),transparent_42%)] px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
+        <main className="min-h-[calc(100vh-4.5rem)] mx-auto max-w-[1640px] px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
           {children}
         </main>
       </div>

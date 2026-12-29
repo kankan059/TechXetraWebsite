@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { ApiError, apiRequest } from "@/lib/api-client";
 import Link from "next/link";
 
 export default function ExcitedPage() {
@@ -16,33 +17,20 @@ export default function ExcitedPage() {
     contact: "",
   });
 
-  // Dynamic counter state
-  const [interestCount, setInterestCount] = useState(0);
+  const submissionId = useRef<string | null>(null);
+  const [interestCount, setInterestCount] = useState<number | null>(null);
   const [isLoadingCount, setIsLoadingCount] = useState(true);
 
-  // Fetch initial count from backend / Google Sheets on mount
   useEffect(() => {
-    const fetchInterestCount = async () => {
-      try {
-        // TODO: Replace with your actual API endpoint
-        // const response = await fetch('/api/get-interest-count');
-        // const data = await response.json();
-        // setInterestCount(data.count);
-        
-        // Mock fetch delay
-        setTimeout(() => {
-          setInterestCount(1248);
-          setIsLoadingCount(false);
-        }, 600);
-      } catch (error) {
-        console.error("Failed to fetch interest count:", error);
-        setIsLoadingCount(false);
-      }
-    };
-
-    fetchInterestCount();
+    const controller = new AbortController();
+    apiRequest<{ count: number }>("/interest", { signal: controller.signal, cache: "no-store" })
+      .then(({ count }) => setInterestCount(current => current ?? count))
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingCount(false);
+      });
+    return () => controller.abort();
   }, []);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
     setFormData((prev) => ({ ...prev, [id]: value }));
@@ -53,29 +41,30 @@ export default function ExcitedPage() {
     setIsSubmitting(true);
     
     try {
-      // TODO: Replace with your actual submission API / Google Form POST URL
-      // await fetch('/api/submit-interest', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ ...formData, wantUpdates })
-      // });
-      
-      // Mock submission delay
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-      
-      setIsSubmitting(false);
+      submissionId.current ??= crypto.randomUUID();
+      const { count } = await apiRequest<{ count: number }>("/interest", {
+        method: "POST",
+        body: {
+          ...formData,
+          id: submissionId.current,
+          wantUpdates,
+          contact: wantUpdates ? formData.contact : undefined,
+        },
+      });
+      setInterestCount(count);
+      setIsLoadingCount(false);
       setIsSubmitted(true);
-      setInterestCount((prev) => prev + 1); // Optimistic UI update
     } catch (error) {
-      console.error("Submission failed:", error);
+      alert(error instanceof ApiError && [400, 422].includes(error.status)
+        ? "Check your college name and enter a valid email or phone number if you want updates."
+        : "Could not confirm your submission. Please try again.");
+    } finally {
       setIsSubmitting(false);
-      alert("Something went wrong. Please try again.");
     }
   };
-
   const handleShare = async () => {
     const shareData = {
-      title: "TechXetra 2026",
+      title: "TechXetra 2027",
       text: "I'm excited for TechXetra. Are you? Count yourself in!",
       url: "https://techxetra.in/excited", // Replace with your actual production URL
     };
@@ -124,7 +113,7 @@ export default function ExcitedPage() {
               </svg>
             ) : (
               <div className="text-5xl sm:text-6xl font-black text-[#55DFFF] drop-shadow-[0_0_15px_rgba(85,223,255,0.4)] font-pixel">
-                {interestCount.toLocaleString()}
+                {interestCount?.toLocaleString() ?? "—"}
               </div>
             )}
           </div>
@@ -133,7 +122,7 @@ export default function ExcitedPage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#55DFFF] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#55DFFF]"></span>
             </span>
-            Responses received (Unique student registrations)
+            Responses received
           </div>
         </div>
 
@@ -149,7 +138,7 @@ export default function ExcitedPage() {
                   College / Institution <span className="text-red-400">*</span>
                 </label>
                 <input
-                  id="college"
+                  id="college" maxLength={250}
                   type="text"
                   required
                   value={formData.college}
@@ -165,7 +154,7 @@ export default function ExcitedPage() {
                     Name <span className="text-[#EAF4FF]/40 text-[10px]">(Optional)</span>
                   </label>
                   <input
-                    id="name"
+                    id="name" maxLength={120}
                     type="text"
                     value={formData.name}
                     onChange={handleChange}
@@ -178,7 +167,7 @@ export default function ExcitedPage() {
                     District <span className="text-[#EAF4FF]/40 text-[10px]">(Optional)</span>
                   </label>
                   <input
-                    id="district"
+                    id="district" maxLength={120}
                     type="text"
                     value={formData.district}
                     onChange={handleChange}
@@ -211,7 +200,7 @@ export default function ExcitedPage() {
                     Email or Phone Number <span className="text-red-400">*</span>
                   </label>
                   <input
-                    id="contact"
+                    id="contact" maxLength={254}
                     type="text"
                     required={wantUpdates}
                     value={formData.contact}
@@ -286,7 +275,7 @@ export default function ExcitedPage() {
                 <div className="absolute inset-0 bg-[#55DFFF]/5 group-hover:bg-[#55DFFF]/10 transition-colors cursor-pointer flex items-center justify-center">
                   <span className="opacity-0 group-hover:opacity-100 font-bold text-xs uppercase tracking-wider transition-opacity text-[#55DFFF]">Download</span>
                 </div>
-                <span className="font-pixel text-4xl text-[#55DFFF] mb-2">{interestCount.toLocaleString()}</span>
+                <span className="font-pixel text-4xl text-[#55DFFF] mb-2">{interestCount?.toLocaleString() ?? "—"}</span>
                 <span className="text-[10px] font-bold uppercase text-center text-[#EAF4FF] leading-tight">Students are excited for TechXetra</span>
               </div>
             </div>

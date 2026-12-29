@@ -72,6 +72,7 @@ export default function StaffEventRegistrationsPage({
       if (
         currentUser.role !== "VOLUNTEER" &&
         currentUser.role !== "LEAD" &&
+        currentUser.role !== "EVENT_LEAD" &&
         currentUser.role !== "SUPER_ADMIN"
       ) {
         router.push("/dashboard");
@@ -119,7 +120,7 @@ export default function StaffEventRegistrationsPage({
 
   const isLeadOrAdmin =
     user?.role === "SUPER_ADMIN" ||
-    user?.role === "LEAD" ||
+    (user?.role === "LEAD" || user?.role === "EVENT_LEAD") ||
     dashboard?.staff.some((s) => s.user_id === user?.id && s.role === "LEAD");
 
   return (

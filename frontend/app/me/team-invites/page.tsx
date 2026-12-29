@@ -33,7 +33,7 @@ type ActionKind = "accept" | "decline";
 /* ------------------------------------------------------------------ */
 
 function makeStars(count: number) {
-  let seed = 20261112;
+  let seed = 20271112;
   const rnd = () => {
     seed = (seed + 0x6d2b79f5) >>> 0;
     let t = seed;

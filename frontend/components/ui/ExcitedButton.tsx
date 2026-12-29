@@ -457,10 +457,10 @@ export default function ExcitedButton({ href = "/excited" }: { href?: string }) 
             {TICKS.map((t, i) => (
               <line
                 key={i}
-                x1={t.x1}
-                y1={t.y1}
-                x2={t.x2}
-                y2={t.y2}
+                x1={t.x1.toFixed(4)}
+                y1={t.y1.toFixed(4)}
+                x2={t.x2.toFixed(4)}
+                y2={t.y2.toFixed(4)}
                 stroke={t.long ? CYAN : "#6f84ab"}
                 strokeWidth={t.long ? 1.7 : 1}
                 strokeLinecap="round"

@@ -2,7 +2,7 @@ import TeamsDirectoryPage from "@/app/teams/page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "My Teams | TechXetra 2026",
+  title: "My Teams | TechXetra 2027",
   description: "View and manage your competition teams and rosters.",
 };
 

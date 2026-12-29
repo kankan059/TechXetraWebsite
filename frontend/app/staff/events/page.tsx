@@ -9,13 +9,13 @@ import {
   ArrowLeft,
   RefreshCw,
   AlertCircle,
-  Users,
   Clock,
-  ShieldCheck,
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
 import { staffApi } from "@/services/staff-api";
+import EventManager from "@/components/staff/EventManager";
+import "./lead-events.css";
 import { participantApi } from "@/services/participant-api";
 import type { StaffEventSummary, UserProfile } from "@/types/api";
 
@@ -42,9 +42,12 @@ export default function StaffAssignedEventsPage() {
         return;
       }
 
+      if (currentUser.role === "LEAD" || currentUser.role === "EVENT_LEAD") {
+        setUser(currentUser);
+        return;
+      }
       if (
         currentUser.role !== "VOLUNTEER" &&
-        currentUser.role !== "LEAD" &&
         currentUser.role !== "SUPER_ADMIN"
       ) {
         router.push("/dashboard");
@@ -63,13 +66,26 @@ export default function StaffAssignedEventsPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(loadData);
   }, [loadData]);
 
   const filteredEvents = useMemo(() => {
     if (dayFilter === "ALL") return events;
     return events.filter((e) => e.day_of_event === dayFilter);
   }, [events, dayFilter]);
+
+  if (user?.role === "LEAD" || user?.role === "EVENT_LEAD") {
+    return (
+      <main className="lead-hub min-h-screen px-4 pb-20 pt-28 text-white sm:px-8">
+        <div className="mx-auto max-w-7xl">
+          <Link href="/staff" className="mb-6 inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
+            <ArrowLeft size={16} /> Staff console
+          </Link>
+          <EventManager lead />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#07090e] px-4 pb-24 pt-32 text-white sm:px-8">

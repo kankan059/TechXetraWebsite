@@ -56,8 +56,8 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
       <aside
         id="admin-navigation"
         aria-label="Admin navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#BED6FF]/[0.12] bg-gradient-to-b from-[#0e1630] to-[#060a16] transition-transform duration-200 lg:w-64 lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`tx-rail fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] flex-col border-r border-[#BED6FF]/[0.12] bg-gradient-to-b from-[#0e1630] to-[#060a16] transition-transform duration-200 lg:w-64 lg:translate-x-0 ${
+          open ? "translate-x-0" : "invisible -translate-x-full lg:visible"
         }`}
       >
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#BED6FF]/[0.12] px-5">
@@ -66,7 +66,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
             onClick={onClose}
             className="flex items-center gap-2.5 rounded-lg text-white outline-none focus-visible:ring-2 focus-visible:ring-[#55DFFF]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#55DFFF]/25 bg-[#55DFFF]/[0.09] text-xs font-semibold tracking-wide text-[#8BEAFF]">
+            <span className="tx-monogram flex h-9 w-9 items-center justify-center rounded-xl border border-[#55DFFF]/25 bg-[#55DFFF]/[0.09] text-xs font-semibold tracking-wide text-[#8BEAFF]">
               TX
             </span>
             <span>
@@ -89,8 +89,8 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
-          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
+        <nav className="tx-scroll min-h-0 flex-1 overflow-y-auto px-3 py-5">
+          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
             Event management
           </p>
 
@@ -110,7 +110,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
                   className={`group flex min-h-10 items-center gap-3 rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55DFFF] ${
                     active
                       ? "bg-[#55DFFF]/[0.11] font-medium text-[#8BEAFF]"
-                      : "text-white/60 hover:bg-white/[0.045] hover:text-white/90"
+                      : "text-white/75 hover:bg-white/[0.045] hover:text-white/90"
                   }`}
                 >
                   <Icon
@@ -120,7 +120,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
                     className={
                       active
                         ? "text-[#55DFFF]"
-                        : "text-white/40 transition-colors group-hover:text-white/75"
+                        : "text-white/55 transition-colors group-hover:text-white/75"
                     }
                   />
                   <span>{label}</span>
@@ -137,7 +137,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
         </nav>
 
         <div className="shrink-0 border-t border-[#BED6FF]/[0.12] px-5 py-4">
-          <p className="text-xs font-medium text-white/65">TechXetra 2026</p>
+          <p className="text-xs font-medium text-white/65">TechXetra 2027</p>
           <p className="mt-1 text-[11px] text-white/35">
             Event operations
           </p>

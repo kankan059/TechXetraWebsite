@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   BarChart3,
+  Download,
   RefreshCw,
   AlertTriangle,
   CheckCircle2,
@@ -121,6 +122,14 @@ export default function AdminReportsHubPage() {
           </p>
         </div>
 
+        <a
+          href="/api/v1/admin/reports/interest.xlsx"
+          download="count-me-in.xlsx"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#55DFFF]/40 px-4 py-2 text-sm text-[#55DFFF] hover:bg-[#55DFFF]/10"
+        >
+          <Download className="h-4 w-4" />
+          Count Me In · Excel
+        </a>
         <button
           type="button"
           onClick={() => void loadReport()}

@@ -2,11 +2,9 @@ import { v2 as cloudinary } from 'cloudinary';
 import fs from 'fs';
 import path from 'path';
 
-cloudinary.config({
-  cloud_name: 'zbayvhfd',
-  api_key: '176786915756837', 
-  api_secret: 'Xk5DqIVsjZAliKdwswG_Yv1RMFI', 
-});
+if (!process.env.CLOUDINARY_URL) {
+  throw new Error("Set CLOUDINARY_URL before generating the gallery manifest.");
+}
 
 async function fetchFromCloudinary() {
   try {

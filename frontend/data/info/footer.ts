@@ -7,21 +7,22 @@ export const footerInfo = {
   contactPhone: "+919859856458",
   contactPhoneDisplay: "+91 98598 56458",
   socialLinks: [
-    // {
-    //   label: "YouTube",
-    //   href: "https://youtube.com/",
-    //   type: "youtube",
-    // },
-    // {
-    //   label: "Facebook",
-    //   href: "https://facebook.com/",
-    //   type: "facebook",
-    // },
+    {
+      label: "YouTube",
+      href: "https://www.youtube.com/@techxetraTU",
+      type: "youtube",
+    },
+    {
+      label: "Facebook",
+      href: "https://www.facebook.com/techxetra/",
+      type: "facebook",
+    },
     {
       label: "Instagram",
       href: "https://www.instagram.com/techxetra",
       type: "instagram",
     },
+  
   
   ],
 };

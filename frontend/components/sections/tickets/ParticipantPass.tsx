@@ -221,7 +221,7 @@ function ParticipantPassBase({
     <div className={styles.pass}>
       <article
         className={styles.card}
-        aria-label={`TechXetra 2026 pass for ${name}`}
+        aria-label={`TechXetra 2027 pass for ${name}`}
       >
         <Decoration />
 
@@ -231,7 +231,7 @@ function ParticipantPassBase({
 
             <div className={styles.titleBlock}>
               <span className={styles.pill}>PARTICIPANT PASS</span>
-              <span className={styles.year}>2026</span>
+              <span className={styles.year}>2027</span>
             </div>
           </header>
 
@@ -308,7 +308,7 @@ function ParticipantPassBase({
           <span className={styles.brand}>
             TECHXETRA
             <br />
-            2026
+            2027
           </span>
 
           <div className={styles.strip} aria-hidden="true">

@@ -774,7 +774,7 @@ const TeamCard = ({
                                     )}
                                 </>
                             ) : (
-                                <span className="tc-idle">TechXetra 2026</span>
+                                <span className="tc-idle">TechXetra 2027</span>
                             )}
                         </div>
                     </div>

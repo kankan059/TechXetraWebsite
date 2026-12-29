@@ -1,0 +1,52 @@
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 92px 20px 64px;
+  overflow: hidden;
+  color: #f4f8ff;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 54% 48% at 50% 41%, #172b59a8, transparent),
+    radial-gradient(ellipse 44% 54% at 0% 68%, #15265770, transparent),
+    radial-gradient(ellipse 40% 58% at 95% 19%, #341c613d, transparent),
+    #030610;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/assets/exodus/starfield.svg") center / 820px 540px repeat;
+  mask-image: radial-gradient(ellipse at 50% 64%, #0002 10%, black 62%);
+}
+
+.message { width: 100%; }
+
+.orbit {
+  width: min(88vw, 92svh, 870px);
+  aspect-ratio: 840 / 336;
+  margin: 0 auto clamp(14px, 3svh, 36px);
+  background: url("/assets/exodus/lost-orbit.svg") center / contain no-repeat;
+}
+
+.message h1 {
+  font: 700 clamp(29px, 3.4vw, 48px)/1.16 var(--font-gotham-book), sans-serif;
+  letter-spacing: -.04em;
+}
+
+.message p {
+  max-width: 46ch;
+  margin: 14px auto 30px;
+  text-wrap: balance;
+  color: #b1bfda;
+  font: 400 clamp(14px, 1.25vw, 18px)/1.6 var(--font-gotham-book), sans-serif;
+}
+
+@media (max-width: 600px) {
+  .orbit { width: 100%; margin-bottom: 30px; }
+  .message p { max-width: 32ch; }
+  .sky { background-size: 590px auto; }
+}

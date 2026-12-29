@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,17 +10,21 @@ import {
   ArrowRight,
   RefreshCw,
   AlertCircle,
-  Users,
-  CheckCircle,
+  Sparkle,
+  Star,
+  X,
   CalendarDays,
 } from "lucide-react";
 import type { UserProfile, EventItem } from "@/types/api";
 import { participantApi } from "@/services/participant-api";
+import "./staff-hub.css";
 import { ApiError } from "@/lib/api-client";
 
 export default function StaffPortalHubPage() {
   const router = useRouter();
 
+  const tournaments = useRef<HTMLDialogElement>(null);
+  const [scoresUnavailable, setScoresUnavailable] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [esportsEvents, setEsportsEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +49,7 @@ export default function StaffPortalHubPage() {
         }
 
         const role = meData.role;
-        if (role !== "VOLUNTEER" && role !== "LEAD" && role !== "SUPER_ADMIN") {
+        if (!["VOLUNTEER", "EVENT_LEAD", "LEAD", "SUPER_ADMIN"].includes(role)) {
           router.push("/dashboard");
           return;
         }
@@ -53,8 +57,12 @@ export default function StaffPortalHubPage() {
         setUser(meData);
 
         // 2. Fetch esports tournament events that staff can score
-        const evtData = await participantApi.events.list({ category: "E_SPORTS", limit: 20 });
-        setEsportsEvents(evtData?.events || []);
+        try {
+          const evtData = await participantApi.events.list({ category: "E_SPORTS", limit: 20 });
+          setEsportsEvents(evtData?.events || []);
+        } catch {
+          setScoresUnavailable(true);
+        }
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Error loading staff portal");
       } finally {
@@ -67,10 +75,13 @@ export default function StaffPortalHubPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#07090e] px-4 pt-32 text-white">
-        <div className="mx-auto max-w-5xl animate-pulse space-y-6">
-          <div className="h-8 w-48 rounded-xl bg-white/10" />
-          <div className="h-64 rounded-3xl bg-white/5" />
+      <main className="staff-home">
+        <div className="mx-auto max-w-6xl space-y-6 motion-safe:animate-pulse" role="status">
+          <span className="sr-only">Loading staff console…</span>
+          <div className="h-48 rounded-3xl bg-white/5" />
+          <div className="grid gap-5 md:grid-cols-3">
+            {[1, 2, 3].map(n => <div className="h-64 rounded-3xl bg-white/5" key={n} />)}
+          </div>
         </div>
       </main>
     );
@@ -78,147 +89,109 @@ export default function StaffPortalHubPage() {
 
   if (error || !user) {
     return (
-      <main className="min-h-screen bg-[#07090e] px-4 pt-32 text-white">
-        <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center">
-          <AlertCircle className="mx-auto h-12 w-12 text-red-400" />
-          <h1 className="mt-4 text-xl font-bold">Staff Access Restricted</h1>
-          <p className="mt-2 text-sm text-white/50">{error || "Volunteer, Lead, or Super Admin session required."}</p>
-          <Link
-            href="/dashboard"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-2.5 text-xs font-semibold text-black"
-          >
-            ← Return to Dashboard
-          </Link>
-        </div>
+      <main className="staff-home">
+        <section className="staff-panel mx-auto max-w-md p-8 text-center" role="alert">
+          <AlertCircle className="mx-auto text-rose-300" size={40} />
+          <h1 className="mt-4 text-xl font-semibold">Staff console unavailable</h1>
+          <p className="my-5 text-sm text-slate-300">{error || "Sign in with a staff account to continue."}</p>
+          <Link href="/dashboard" className="staff-cta">Return to dashboard <ArrowRight size={17} /></Link>
+        </section>
       </main>
     );
   }
 
+  const lead = user.role === "LEAD" || user.role === "EVENT_LEAD";
+  const role = lead ? "Event lead" : user.role === "SUPER_ADMIN" ? "Super admin" : "Volunteer";
+  const tools = [
+    {
+      title: "Festival events", icon: CalendarDays, tone: "violet", href: "/staff/events",
+      description: lead
+        ? "Create and edit festival events, manage registrations and review attendance."
+        : "View event details, registration lists and check-in numbers.",
+      action: lead ? "Manage events" : "View events",
+    },
+    {
+      title: "Ticket scanner", icon: QrCode, tone: "mint", href: "/staff/scan",
+      description: "Scan QR passes at your assigned gate or event. Check student IDs when prompted.",
+      action: "Open scanner",
+    },
+    {
+      title: "Esports scoring", icon: Trophy, tone: "gold",
+      description: scoresUnavailable ? "Tournaments couldn’t load. Refresh to try again."
+        : esportsEvents.length ? "Record round scores, kills and placements for each tournament."
+        : "No tournaments are listed yet. Browse the festival directory for events.",
+      href: esportsEvents.length === 1 ? `/staff/events/${esportsEvents[0].id}/scores`
+        : esportsEvents.length || scoresUnavailable ? null : "/events?view=directory",
+      action: scoresUnavailable ? "Refresh" : esportsEvents.length > 1 ? "Choose tournament"
+        : esportsEvents.length ? "Score " + esportsEvents[0].title : "Browse events",
+    },
+  ];
+
   return (
-    <main className="min-h-screen bg-[#07090e] px-4 pb-24 pt-32 text-white sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-8">
-        {/* Header */}
-        <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-                STAFF OPERATIONS PORTAL
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-white/70">
-                {user.role}
-              </span>
-            </div>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Volunteer & Referee Console
-            </h1>
-            <p className="mt-2 text-sm text-white/60">
-              Logged in as {user.name} ({user.email}). Select an operational tool below.
+    <main className="staff-home">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <header className="staff-panel staff-welcome">
+          <div className="relative z-10 min-w-0">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-cyan-200">
+              <ShieldCheck size={17} /> {role}
             </p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Staff console</h1>
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <strong className="font-semibold">{user.name}</strong>
+              <span className="text-slate-300">{user.email}</span>
+            </div>
+            {user.role === "SUPER_ADMIN" && (
+              <Link href="/admin" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 hover:underline">
+                Super Admin dashboard <ArrowRight size={16} />
+              </Link>
+            )}
           </div>
-
-          {user.role === "SUPER_ADMIN" && (
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 rounded-xl border border-purple-400/30 bg-purple-400/10 px-4 py-2 text-xs font-semibold text-purple-300 transition hover:bg-purple-400 hover:text-black"
-            >
-              Super Admin Dashboard →
+          <div className="staff-art" aria-hidden="true">
+            <Sparkle size={26} fill="currentColor" />
+            <div className="staff-badge">
+              <Star size={32} fill="currentColor" />
+              <b>STAFF</b>
+              <span />
+            </div>
+            <Sparkle size={17} fill="currentColor" />
+          </div>
+        </header>
+        <div className="grid gap-5 md:grid-cols-3">
+          {tools.map(({ title, tone, icon: Icon, description, href, action }) => {
+            const content = (
+              <>
+                <span className="staff-icon"><Icon size={30} strokeWidth={2.1} /></span>
+                <span className="staff-title">{title}</span>
+                <span className="staff-copy">{description}</span>
+                <span className="staff-cta">
+                  <span className="truncate">{action}</span>
+                  {action === "Refresh" ? <RefreshCw size={17} /> : <ArrowRight size={18} />}
+                </span>
+              </>
+            );
+            return href ? (
+              <Link key={tone} href={href} className="staff-panel staff-tool" data-tone={tone}>{content}</Link>
+            ) : (
+              <button key={tone} type="button" className="staff-panel staff-tool" data-tone={tone}
+                aria-haspopup={scoresUnavailable ? undefined : "dialog"}
+                onClick={() => scoresUnavailable ? window.location.reload() : tournaments.current?.showModal()}>
+                {content}
+              </button>
+            );
+          })}
+        </div>
+        <dialog ref={tournaments} className="staff-panel staff-picker" aria-labelledby="choose-score" data-lenis-prevent>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 id="choose-score" className="text-xl font-semibold">Choose tournament</h2>
+            <button type="button" aria-label="Close" className="grid size-11 place-items-center rounded-full bg-white/10"
+              onClick={() => tournaments.current?.close()}><X size={20} /></button>
+          </div>
+          {esportsEvents.map(event => (
+            <Link key={event.id} href={`/staff/events/${event.id}/scores`} className="staff-cta mt-3">
+              {event.title} <ArrowRight size={18} />
             </Link>
-          )}
-        </div>
-
-        {/* Operational Tool Cards */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* Event Committee Management Card */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-7 shadow-xl">
-            <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-400/10 text-purple-300">
-                <CalendarDays className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-white">Event Committee Console</h2>
-              <p className="mt-2 text-xs leading-relaxed text-white/60">
-                Manage your assigned competitions and activities. View live registrations, check-in stats, participant rosters, and verify attendee UPI payments.
-              </p>
-            </div>
-
-            <div className="mt-8 border-t border-white/10 pt-5">
-              <Link
-                href="/staff/events"
-                className="inline-flex w-full items-center justify-between rounded-xl bg-purple-400 px-5 py-3 text-xs font-bold text-black transition hover:bg-purple-300"
-              >
-                <span>Open Committee Events Hub</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* QR Scanner Tool */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-7 shadow-xl">
-            <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/10 text-cyan-300">
-                <QrCode className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-white">Digital Ticket Scanner</h2>
-              <p className="mt-2 text-xs leading-relaxed text-white/60">
-                Scan attendee digital passes at Festival Main Gates (multi-entry) or specific event arenas (single-use admission).
-                Includes mandatory physical student ID card verification check.
-              </p>
-            </div>
-
-            <div className="mt-8 border-t border-white/10 pt-5">
-              <Link
-                href="/staff/scan"
-                className="inline-flex w-full items-center justify-between rounded-xl bg-cyan-300 px-5 py-3 text-xs font-bold text-black transition hover:bg-cyan-200"
-              >
-                <span>Launch QR Scanner Console</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Tournament Scoring Tool */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-7 shadow-xl">
-            <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/10 text-amber-300">
-                <Trophy className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-white">E-Sports Scoring & Referees</h2>
-              <p className="mt-2 text-xs leading-relaxed text-white/60">
-                Enter round-by-round kill points and placement scores for BGMI, Valorant, and other esports tournaments.
-                Protected by optimistic concurrency and immutable audit history.
-              </p>
-            </div>
-
-            <div className="mt-8 border-t border-white/10 pt-5">
-              {esportsEvents.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-                    Active Tournaments to Score:
-                  </p>
-                  <div className="space-y-1.5">
-                    {esportsEvents.map((e) => (
-                      <Link
-                        key={e.id}
-                        href={`/staff/events/${e.id}/scores`}
-                        className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-white transition hover:bg-white/10 hover:text-cyan-300"
-                      >
-                        <span className="truncate">{e.title}</span>
-                        <ArrowRight className="h-3 w-3 shrink-0" />
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <Link
-                  href="/events?view=directory"
-                  className="inline-flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"
-                >
-                  <span>Browse Events Directory</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
+          ))}
+        </dialog>
       </div>
     </main>
   );

@@ -241,7 +241,7 @@ export default function Profile_fill() {
             Back to home
           </Link>
           <span className="text-[10px] tracking-[0.12em] text-white/45 sm:text-xs">
-            TECHXETRA 2026
+            TECHXETRA 2027
           </span>
         </header>
 
@@ -267,7 +267,7 @@ export default function Profile_fill() {
               <div className="mt-6 flex items-center gap-3 sm:mt-10">
                 <Star className="bg-cyan-300" />
                 <span className="font-cta text-xs uppercase tracking-[0.18em] text-white/40">
-                  Participant profile · 2026
+                  Participant profile · 2027
                 </span>
               </div>
             </div>
@@ -475,14 +475,14 @@ export default function Profile_fill() {
               </form>
 
               <div className="mt-6 font-cta border-t border-white/10 pt-4 text-center text-xs text-white/35">
-                TechXetra 2026
+                TechXetra 2027
               </div>
             </div>
           </div>
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-[10px] text-white/35 sm:pt-5 sm:text-xs">
-          <span className="font-cta">TECHXETRA 2026</span>
+          <span className="font-cta">TECHXETRA 2027</span>
           <Link href="/" className="transition hover:text-cyan-200">
             Home
           </Link>

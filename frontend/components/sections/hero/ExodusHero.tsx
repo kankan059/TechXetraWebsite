@@ -7,15 +7,16 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import ExploreButton from "@/components/ui/ExploreButton";
 import gsap from "gsap";
 import Lenis from "lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Link from "next/link";
+import { createPassage } from "./ExodusPassage";
+import Jelly, { isJellyActive, onBackgroundTap } from "@/components/effects/Jelly";
+import cover from "./ExodusCover.module.css";
 import { heroData } from "@/data/info/hero";
 import { TECHXETRA_COLORS } from "@/constants/colors";
 import HeroTitle from "./HeroTitle";
-import ExcitedButton from "@/components/ui/ExcitedButton";
-// import BackGround from "@/components/animations/BackGround";
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -26,15 +27,17 @@ const useIsoLayoutEffect =
 /** Phones, tablets and any touch-first device get the lightweight rendering path. */
 const LITE_QUERY = "(max-width: 1023px), (pointer: coarse)";
 
+const PHONE_QUERY = "(max-width: 1023px) and (pointer: coarse) and (hover: none)";
+
 const FONT = {
   display: "font-roboto",
-  body: "font-roboto",
+  body: "font-body",
   accent: "font-pixel",
 } as const;
 
 const COPY = {
   tagline: "Leave the known. Chase the North Star.",
-  cover: "A new dimension",
+  cover: heroData.conceptualTheme,
 } as const;
 
 const stories = [
@@ -86,10 +89,13 @@ type StoryPosition = (typeof stories)[number]["position"];
 
 const positionClasses: Record<StoryPosition, string> = {
   left: "items-center justify-start text-left",
-  top: "items-start justify-start pt-[15svh] text-left",
+  top: "items-start justify-start md:pt-[15svh] text-left",
   right: "items-center justify-end text-right",
   center: "items-end justify-center text-center",
 };
+
+/** Accent colour per artwork page, used for the little rules above each title. */
+const ACCENT = ["#f2d58a", "#7ee7ff", "#c4b5ff", "#f2d58a"] as const;
 
 /* ------------------------------------------------------------------ */
 /* Timeline (units are scrubbed across the full scroll distance)       */
@@ -116,7 +122,6 @@ const CH = stories.map((_, i) => chapterAt(i));
 const Q_MAX = 3;
 const Q_DPR = [1, 0.82, 0.66, 0.54];
 const Q_STAR = [1, 0.8, 0.62, 0.46];
-const Q_GLOBE = [1, 0.85, 0.7, 0.55];
 
 /** Starting level from what the browser tells us about the device. The governor refines it live. */
 function initialQuality() {
@@ -133,7 +138,6 @@ function initialQuality() {
   if (nav.connection?.saveData) q = Math.max(q, 1);
   return q;
 }
-
 
 type SceneState = { t: number; burst: number };
 
@@ -201,6 +205,47 @@ function spark(size: number, rgb: string, glow: number, diag: number, pinch: num
   return c;
 }
 
+/**
+ * A realistic star for the Scorpius constellation only: a tiny white-hot core, a tight coloured
+ * glow that falls off smoothly, and (for bright stars) very faint hair-thin diffraction spikes.
+ * `spikes` is how visible the spikes are, 0 for none.
+ */
+function realStar(size: number, rgb: string, glow: number, spikes: number) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  const m = size / 2;
+  const halo = g.createRadialGradient(m, m, 0, m, m, m);
+  halo.addColorStop(0, "rgba(255,255,255,1)");
+  halo.addColorStop(0.05, "rgba(255,255,255,0.97)");
+  halo.addColorStop(0.12, `rgba(${rgb},${Math.min(1, glow * 2.4).toFixed(3)})`);
+  halo.addColorStop(0.26, `rgba(${rgb},${(glow * 0.42).toFixed(3)})`);
+  halo.addColorStop(0.55, `rgba(${rgb},${(glow * 0.09).toFixed(3)})`);
+  halo.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = halo;
+  g.fillRect(0, 0, size, size);
+  if (spikes > 0) {
+    const th = Math.max(0.8, size * 0.005);
+    const spike = (len: number, rot: number, a: number) => {
+      g.save();
+      g.translate(m, m);
+      g.rotate(rot);
+      const gr = g.createLinearGradient(-len, 0, len, 0);
+      gr.addColorStop(0, `rgba(${rgb},0)`);
+      gr.addColorStop(0.5, `rgba(255,255,255,${a.toFixed(3)})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(-len, -th / 2, len * 2, th);
+      g.restore();
+    };
+    spike(m * 0.96, 0, 0.5 * spikes);
+    spike(m * 0.96, Math.PI / 2, 0.5 * spikes);
+    spike(m * 0.45, Math.PI / 4, 0.18 * spikes);
+    spike(m * 0.45, -Math.PI / 4, 0.18 * spikes);
+  }
+  return c;
+}
+
 /** A hairline that fades out at both ends, used for the lens lines through the North Star. */
 function hairSprite() {
   const c = document.createElement("canvas");
@@ -223,15 +268,15 @@ function hairSprite() {
  * The remaining nodes are loose stars that join the orbit when we become more than before.
  */
 const NET = new Float32Array([
-  -0.92, 0.62, 0.7, 1,
-  -0.62, 0.3, -0.6, 1.1,
-  -0.36, 0.56, 0.8, 1,
-  -0.14, 0.14, -0.8, 1.3,
-  0.08, 0.36, 0.5, 1,
-  0.18, -0.12, -0.7, 1.2,
-  0.4, 0.04, 0.9, 1,
-  0.34, -0.46, -0.4, 1.1,
-  0.62, -0.74, -0.5, 1.5,
+  -0.82, 0.66, 0, 1.1,
+  -0.54, 0.46, 0, 1,
+  -0.19, 0.39, 0, 1.15,
+  0.12, 0.26, 0, 1,
+  0.17, 0, 0, 1.25,
+  0.06, -0.25, 0, 1,
+  0.10, -0.49, 0, 1.1,
+  0.33, -0.65, 0, 1,
+  0.62, -0.74, 0, 1.5,
   -0.34, -0.24, 0.6, 0.9,
   -0.78, -0.22, -0.7, 0.9,
   0.7, 0.52, 0.7, 0.9,
@@ -250,6 +295,23 @@ const ORB = [0.4, 0.7, 1];
 const DASH_NONE: number[] = [];
 const DASH_PATH = [2, 7];
 
+/**
+ * Scorpius, traced from the reference. SCO = x,y pairs in unit space (y down), SCO_ED joins them.
+ * The stars gather out of the scatter, the constellation writes itself as a dotted line, then it
+ * unfolds into the North Star route. SCO_SZ is the relative size of each star (the bright ones are larger).
+ */
+const SCO = [
+  0.794, -0.773, 0.936, -0.596, 0.965, -0.312, 1.0, -0.05, 0.567, -0.348, 0.39, -0.305, 0.284, -0.17,
+  0.05, 0.099, -0.099, 0.681, -0.39, 0.773, -0.745, 0.766, -1.0, 0.504, -0.837, 0.397, -0.681, 0.191,
+];
+const SCO_ED = [0, 1, 1, 2, 2, 3, 1, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13];
+const SCO_N = SCO.length / 2;
+const SCO_E = SCO_ED.length / 2;
+const SCO_SZ = [1, 1.1, 0.7, 1, 0.7, 1.3, 0.7, 1.3, 1.4, 0.8, 1.4, 0.8, 0.7, 1.4];
+// Follow the tail through Antares to the head, in travel order.
+const ROUTE_FROM_SCO = [11, 10, 9, 8, 7, 6, 5, 4, 1];
+const SCO_DOTS = [5, 3];
+
 function createScene(
   canvas: HTMLCanvasElement,
   lite: boolean,
@@ -264,7 +326,8 @@ function createScene(
   const camAt = (u: number) => CAM_END * clamp((u - INTRO_HOLD) / (END_TIME - INTRO_HOLD));
 
   // Tunnel stars.
-  const N = lite ? 320 : 860;
+  const compact = lite || quality0 >= 2;
+  const N = compact ? 320 : 860;
   const SX = new Float32Array(N);
   const SY = new Float32Array(N);
   const SZ = new Float32Array(N);
@@ -285,49 +348,13 @@ function createScene(
   const STAR_W = [0.7, 1.1, 1.6, 2.2];
   const STAR_C = ["rgba(150,170,240,0.5)", "rgba(205,217,255,0.7)", "rgba(255,255,255,0.9)", "rgba(255,238,200,1)"];
 
-  // The known world: dots on a sphere. Ocean is sparse, land clusters are dense.
-  const GX: number[] = [];
-  const GY: number[] = [];
-  const GZ: number[] = [];
-  {
-    const r = rng(5);
-    const cand = lite ? 340 : 760;
-    for (let i = 0; i < cand; i++) {
-      const y = 1 - (i / (cand - 1)) * 2;
-      const rad = Math.sqrt(1 - y * y);
-      const th = i * 2.399963;
-      const x = Math.cos(th) * rad;
-      const z = Math.sin(th) * rad;
-      const n = Math.sin(x * 3.1 + 1.2) * Math.sin(y * 2.7 - 0.4) + Math.sin(z * 3.7 + 2.0) * 0.6;
-      if (n < 0.05 && r() > 0.22) continue;
-      GX.push(x);
-      GY.push(y);
-      GZ.push(z);
-    }
-    // Shuffle so that drawing only the first part of the list thins the globe evenly (adaptive quality).
-    // Dots are batched by brightness, so the order never changes how the globe looks at full quality.
-    const sh = rng(9);
-    for (let i = GX.length - 1; i > 0; i--) {
-      const j = Math.floor(sh() * (i + 1));
-      [GX[i], GX[j]] = [GX[j], GX[i]];
-      [GY[i], GY[j]] = [GY[j], GY[i]];
-      [GZ[i], GZ[j]] = [GZ[j], GZ[i]];
-    }
-  }
-  const G = GX.length;
-  const GP = new Float32Array(G * 2);
-  const GI = new Uint16Array(G * 4);
-  const GC = new Uint16Array(4);
-  const GCOL = ["rgba(120,150,230,0.3)", "rgba(150,175,245,0.6)", "rgba(195,212,255,0.88)", "rgba(246,248,255,1)"];
-  const GW = [0.9, 1.2, 1.5, 2];
+  const passage = createPassage(compact, rng(326));
 
   // Quality state.
   let quality = clamp(Math.round(quality0), 0, Q_MAX);
   let nAct = N;
-  let gAct = G;
   const applyQuality = () => {
     nAct = quality === 0 ? N : Math.max(120, Math.round(N * Q_STAR[quality]));
-    gAct = quality === 0 ? G : Math.max(120, Math.round(G * Q_GLOBE[quality]));
   };
   applyQuality();
 
@@ -341,6 +368,13 @@ function createScene(
   let RPX = 0;
   let RPY = 0;
 
+  // A shallow foreground layer for the opening screen, using the same canvas and clock.
+  const dustStar = realStar(48, "158,208,255", .38, .7);
+  const dustRandom = rng(72);
+  const dust = Array.from({ length: compact ? 12 : 30 }, () => ({
+    x: dustRandom() - .5, y: dustRandom() - .5, z: dustRandom(),
+  }));
+
   const nodeStar = spark(96, "200,228,255", 0.28, 0.4, 0.06);
   const northStar = spark(256, "225,242,255", 0.42, 0.45, 0.035);
   const glow = sprite(128, [
@@ -350,16 +384,21 @@ function createScene(
     [1, "rgba(90,170,255,0)"],
   ]);
   const hair = hairSprite();
-  const worldGlow = sprite(128, [
-    [0, "rgba(110,150,255,0.34)"],
-    [0.55, "rgba(70,100,220,0.12)"],
-    [1, "rgba(70,100,220,0)"],
-  ]);
-  const worldFire = sprite(128, [
-    [0, "rgba(255,226,160,0.5)"],
-    [0.5, "rgba(242,190,110,0.16)"],
-    [1, "rgba(242,190,110,0)"],
-  ]);
+  // Scorpius: plain white stars, small and big (the big ones get the long rays).
+  const sparkSmall = realStar(64, "225,236,255", 0.2, 0);
+  const sparkWarm = realStar(128, "255,206,160", 0.3, 0.5);
+  const sparkBig = realStar(128, "225,236,255", 0.26, 0.5);
+  const SCX = new Float32Array(SCO_N);
+  const SCY = new Float32Array(SCO_N);
+  const SPX = new Float32Array(SCO_N);
+  const SPY = new Float32Array(SCO_N);
+  {
+    const r = rng(41);
+    for (let i = 0; i < SCO_N; i++) {
+      SCX[i] = (r() - 0.5) * 2.6;
+      SCY[i] = (r() - 0.5) * 2;
+    }
+  }
 
   let w = 0;
   let h = 0;
@@ -374,14 +413,16 @@ function createScene(
   let py = 0;
   let tx = 0;
   let ty = 0;
+  let lastFrame = 0;
+  let travel = 0;
 
   const resize = () => {
     const r = canvas.getBoundingClientRect();
     w = Math.round(r.width);
     h = Math.round(r.height);
     if (!w || !h) return;
-    let d = Math.min(window.devicePixelRatio || 1, lite ? 1.35 : 2);
-    const maxPx = lite ? 1.2e6 : 3.2e6;
+    let d = Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 2);
+    const maxPx = compact ? 1.2e6 : 3.2e6;
     d = Math.max(1, Math.min(d, Math.sqrt(maxPx / (w * h))));
     if (quality > 0) d = Math.max(0.6, d * Q_DPR[quality]);
     dpr = d;
@@ -414,18 +455,35 @@ function createScene(
     const camZ = camAt(u);
     const dCam = Math.abs(camZ - lastCam);
     // A big jump means the scroll teleported (fast scroll back to the top), so never turn it into streaks.
-    sp = dCam > 400 ? 0 : sp * 0.8 + Math.min(dCam, 80) * 0.2;
+    sp = u <= INTRO_HOLD || dCam > 400 ? 0 : sp * 0.8 + Math.min(dCam, 80) * 0.2;
     lastCam = camZ;
 
-    const burst = st.burst;
+    // A paused chapter must not leave a burst frozen behind the copy.
+    const burst = st.burst * clamp(sp / 12);
     const launch = sm(u, CH[LAST], CH[LAST] + 0.55);
-    const warp = full ? Math.min(sp * 5 + burst * 600 + launch * 380, 800) : 0;
-    const fov = f * (1 + burst * 0.1 + launch * 0.05);
-    px += (tx - px) * 0.06;
-    py += (ty - py) * 0.06;
-    const vx = w / 2 - px * 22;
-    const vy = h / 2 - py * 14;
-    const roll = full ? Math.sin((u / TOTAL) * TAU) * 0.03 + burst * 0.03 : 0;
+    const warp = full ? Math.min(sp * 3 + burst * 210 + launch * 380, 800) : 0;
+    const fov = f * (1 + burst * 0.045 + launch * 0.05);
+    // Steer the opening camera with frame-rate-independent damping.
+    const coverAlpha = 1 - sm(u, INTRO_HOLD, STORY_START);
+    const steering = full && !lite ? coverAlpha : 0;
+    const elapsed = Math.min(.05, Math.max(0, now - lastFrame));
+    lastFrame = now;
+    const ease = steering ? mix(.06, 1 - Math.exp(-7 * elapsed), steering) : .06;
+    const dx = (tx - px) * ease;
+    const dy = (ty - py) * ease;
+    px += dx;
+    py += dy;
+    // Soften the opening parallax without changing the camera in the story.
+    const gain = 1 - steering * .81;
+    travel = (travel + Math.hypot(dx, dy) * steering * gain * .14) % 1;
+    const panX = px * steering * gain * 78;
+    const panY = py * steering * gain * 54;
+    // Short trails follow the camera only during movement.
+    const trailX = (tx - px) * steering * gain * 8;
+    const trailY = (ty - py) * steering * gain * 6;
+    const vx = w / 2 - px * gain * 22;
+    const vy = h / 2 - py * gain * 14;
+    const roll = full ? Math.sin((u / TOTAL) * TAU) * 0.03 + burst * 0.012 : 0;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -438,17 +496,17 @@ function createScene(
 
     /* ---- Tunnel stars, streaked by scroll speed ---- */
     BC[0] = BC[1] = BC[2] = BC[3] = 0;
-    for (let i = 0; i < nAct; i++) {
+    for (let i = 0; i < nAct * (1 - .48 * coverAlpha); i++) {
       let d = (((SZ[i] - camZ) % L) + L) % L;
       if (d < 60) d += L;
       const k = fov / d;
-      const x1 = vx + SX[i] * k;
-      const y1 = vy + SY[i] * k;
+      const x1 = vx + (SX[i] - panX) * k;
+      const y1 = vy + (SY[i] - panY) * k;
       if (x1 < -40 || x1 > w + 40 || y1 < -40 || y1 > h + 40) continue;
       const k2 = fov / (d + warp);
       const o = i * 4;
-      P[o] = vx + SX[i] * k2;
-      P[o + 1] = vy + SY[i] * k2;
+      P[o] = vx + (SX[i] - panX + trailX) * k2;
+      P[o + 1] = vy + (SY[i] - panY + trailY) * k2;
       P[o + 2] = x1;
       P[o + 3] = y1;
       const b = d < 500 ? 3 : d < 1100 ? 2 : d < 1800 ? 1 : 0;
@@ -464,93 +522,58 @@ function createScene(
         ctx.moveTo(P[o], P[o + 1]);
         ctx.lineTo(P[o + 2] + 0.2, P[o + 3] + 0.2);
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - .52 * coverAlpha;
       ctx.lineWidth = STAR_W[b];
       ctx.strokeStyle = STAR_C[b];
       ctx.stroke();
     }
 
-    /* ---- The known world, alone in the dark, then reborn ---- */
-    const gIn = sm(u, INTRO_HOLD + 0.2, INTRO_HOLD + 0.7);
-    const rec = sm(u, CH[2], CH[2] + 0.8);
-    const aG = gIn * (1 - rec);
-    const reb = sm(u, CH[1], CH[1] + 0.45);
-    const R = 250;
-    const gd = 1500 - 500 * gIn + rec * 4200;
-    const side = mix(0.22, -0.22, sm(u, CH[0] + 0.5, CH[1] + 0.1)) * (portrait ? 0.4 : 1);
-    const gsx = mix(vx + side * w, vx, rec * 0.8);
-    const gsy = mix(portrait ? h * 0.73 : vy, vy, rec * 0.8);
-    const scale = portrait ? 0.82 : 1;
-    const rpx = ((fov * R) / gd) * scale;
-
-    if (aG > 0.01) {
-      const spin = (full ? now * 0.12 : 0) + u * 0.55;
-      const cyw = Math.cos(spin);
-      const syw = Math.sin(spin);
-      const ct = Math.cos(0.38);
-      const st2 = Math.sin(0.38);
-      const cp = Math.cos(0.3);
-      const sp2 = Math.sin(0.3);
-
-      ctx.globalCompositeOperation = "lighter";
-      const gs = rpx * 3.6;
-      ctx.globalAlpha = 0.9 * aG;
-      ctx.drawImage(worldGlow, gsx - gs / 2, gsy - gs / 2, gs, gs);
-      if (reb > 0.01) {
-        ctx.globalAlpha = reb * aG;
-        ctx.drawImage(worldFire, gsx - gs / 2, gsy - gs / 2, gs, gs);
+    if (coverAlpha > 0) {
+      const drift = full ? now * .045 + travel : 0;
+      const count = Math.floor(dust.length * nAct / N);
+      for (let i = 0; i < count; i++) {
+        const star = dust[i];
+        const z = (star.z + drift) % 1;
+        const depth = 1 / (1.18 - z * .75);
+        const x = w * .5 + (star.x * w - px * gain * Math.min(w * .115, 185)) * depth;
+        const y = h * .5 + (star.y * h - py * gain * Math.min(h * .115, 110)) * depth;
+        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
+        const size = (i % 5 ? 8 : 18) * depth * (1 + steering * .3);
+        ctx.globalAlpha = coverAlpha * Math.min(1, z * 6, (1 - z) * 6) * .64;
+        ctx.drawImage(dustStar, x - size / 2, y - size / 2, size, size);
       }
-      ctx.globalCompositeOperation = "source-over";
-
-      GC[0] = GC[1] = GC[2] = GC[3] = 0;
-      for (let i = 0; i < gAct; i++) {
-        const x1 = GX[i] * cyw + GZ[i] * syw;
-        const z1 = -GX[i] * syw + GZ[i] * cyw;
-        const x2 = x1 * ct - GY[i] * st2;
-        const y2 = x1 * st2 + GY[i] * ct;
-        const y3 = y2 * cp - z1 * sp2;
-        const z3 = y2 * sp2 + z1 * cp;
-        const k = (fov / (gd + z3 * R)) * R * scale;
-        GP[i * 2] = gsx + x2 * k;
-        GP[i * 2 + 1] = gsy + y3 * k;
-        const l = x2 * -0.55 + y3 * -0.5 + z3 * -0.67;
-        const b = z3 > 0 ? 0 : l > 0.55 ? 3 : l > 0.15 ? 2 : 1;
-        GI[b * G + GC[b]++] = i;
-      }
-      ctx.globalAlpha = aG;
-      for (let b = 0; b < 4; b++) {
-        const cnt = GC[b];
-        if (!cnt) continue;
-        const base = b * G;
-        ctx.beginPath();
-        for (let j = 0; j < cnt; j++) {
-          const i = GI[base + j];
-          ctx.moveTo(GP[i * 2], GP[i * 2 + 1]);
-          ctx.lineTo(GP[i * 2] + 0.2, GP[i * 2 + 1] + 0.2);
-        }
-        ctx.lineWidth = GW[b] * scale * (rpx / 250 + 0.4);
-        ctx.strokeStyle = reb > 0.5 && b > 1 ? "rgba(255,232,180,0.95)" : GCOL[b];
-        ctx.stroke();
-      }
-
+      ctx.globalAlpha = 1;
     }
 
     /* ---- The route to the North Star, then the orbits it becomes ---- */
-    const cA = sm(u, CH[2] + 0.5, CH[3] + 0.25);
-    if (cA > 0.01) {
+    // Shared positions keep the constellation and path aligned in either scroll direction.
+    const unfold = sm(u, CH[3] - .13, CH[3] + .48);
+    const cA = sm(unfold, .12, .92);
+    const gather = sm(u, CH[2] - .14, CH[2] + .2);
+    const SA = sm(u, CH[2] - .06, CH[2] + .22) * (1 - cA);
+    const sc = portrait ? Math.min(w * .31, h * .112) : Math.min(w * .19, h * .21);
+    if (SA > 0) {
+      const ox = (portrait ? w * .51 : w * .72) - px * 10;
+      const oy = (portrait ? h * .455 : h * .34) - py * 6;
+      for (let i = 0; i < SCO_N; i++) {
+        SPX[i] = ox + (SCO[2*i] + SCX[i] * (1 - gather) * .5) * sc;
+        SPY[i] = oy + (SCO[2*i+1] + SCY[i] * (1 - gather) * .5) * sc;
+      }
+    }
+    if (unfold > 0) {
       const U = Math.min(portrait ? w * 0.46 : s * 0.3, h * 0.3);
 
       // Where the network sits and how large it is, per chapter, so it never fights the copy.
       const m6 = portrait ? 0.6 : 0.55;
       const Um6 = U * m6;
       const x3 = portrait ? vx : vx + w * 0.2;
-      const y3 = portrait ? h * 0.68 : vy + h * 0.02;
-      const m3 = portrait ? 0.85 : 1;
-      const x4 = vx;
-      const y4 = portrait ? h * 0.62 : vy + h * 0.1;
-      const m4 = portrait ? 0.8 : 0.78;
+      const y3 = portrait ? h * .46 : vy - h * .16;
+      const m3 = portrait ? Math.min(.72, h * .135 / U) : .91;
+      const x4 = portrait ? vx : vx + w * .18;
+      const y4 = portrait ? h * .465 : vy - h * .13;
+      const m4 = portrait ? m3 : 0.78;
       const x5 = portrait ? vx : vx - w * 0.2;
-      const y5 = y3;
+      const y5 = portrait ? h * .61 : vy + h * .035;
       const m5 = m3;
       // On arrival the North Star hangs near the top, with the network below it.
       const x6 = vx - NET[NORTH * 4] * Um6;
@@ -566,7 +589,7 @@ function createScene(
       // The sky starts scattered in depth, then settles into one flat, readable network.
       const settle = sm(u, CH[3] + 0.05, CH[5] + 0.2);
       const zamp = 1 - sm(u, CH[4] + 0.2, CH[5] + 0.3);
-      const yaw = mix(1.0, 0, settle) + (full ? Math.sin(now * 0.35) * 0.05 * sm(u, CH[5], CH[5] + 0.3) : 0);
+      const yaw = mix(.12, 0, settle) + (full ? Math.sin(now * 0.35) * 0.05 * sm(u, CH[5], CH[5] + 0.3) : 0);
       const cYaw = Math.cos(yaw);
       const sYaw = Math.sin(yaw);
       const D = 3.2;
@@ -579,15 +602,19 @@ function createScene(
         const k = D / (D - zr);
         CPX[i] = Cx + xr * k * Um;
         CPY[i] = Cy + Y * k * Um;
+        if (SA > 0 && i < ROUTE_N) {
+          const star = ROUTE_FROM_SCO[i];
+          CPX[i] = SPX[star] = mix(SPX[star], CPX[i], unfold);
+          CPY[i] = SPY[star] = mix(SPY[star], CPY[i], unfold);
+        }
       }
       const nx = CPX[NORTH];
       const ny = CPY[NORTH];
 
       // Story clocks.
-      const lp = ROUTE_E * sm(u, CH[4] + 0.05, CH[4] + 0.8); // how far the route has been traced
+      const lp = ROUTE_E * sm(u, CH[4] - .06, CH[4] + .63); // how far the route has been traced
       const ign = sm(u, CH[4] + 0.5, CH[4] + 0.9); // the North Star ignites when the route arrives
-      const hint = sm(u, CH[3] + 0.45, CH[4]); // a faint shimmer where the route will end
-      const dash = sm(u, CH[3] + 0.15, CH[3] + 0.7); // the unwritten path, drawn as a dashed outline
+      const hint = .75 + .25 * sm(u, CH[3] + .45, CH[4]); // a faint shimmer where the route will end
       const morph = sm(u, CH[5] + 0.05, CH[5] + 0.85); // the route dissolves into orbiting stars
       const more = sm(u, CH[5], CH[5] + 0.7); // every star swells
       const fin = launch; // the final bloom
@@ -630,16 +657,29 @@ function createScene(
 
       ctx.setLineDash(DASH_NONE);
 
-      // The unwritten path: a faint dashed outline of where the route will go.
-      if (dash > 0.01 && lineFade > 0.01) {
-        ctx.setLineDash(DASH_PATH);
+      // Sample the same Catmull-Rom curve for the guide and the moving light.
+      const point = (axis: Float32Array, e: number, t: number) => {
+        const a = axis[Math.max(0, e - 1)], b = axis[e];
+        const c = axis[e + 1], d = axis[Math.min(NORTH, e + 2)];
+        return b + .5 * t * (c - a + t * (2*a - 5*b + 4*c - d + t * (3*(b-c) + d-a)));
+      };
+      const traceRoute = (progress: number) => {
         ctx.beginPath();
-        for (let e = 0; e < ROUTE_E; e++) {
-          ctx.moveTo(CPX[e], CPY[e]);
-          ctx.lineTo(CPX[e + 1], CPY[e + 1]);
+        ctx.moveTo(CPX[0], CPY[0]);
+        for (let e = 0; e < progress; e++) {
+          const end = Math.min(1, progress - e);
+          for (let j = 1; j <= Math.ceil(end * 12); j++) {
+            const t = Math.min(end, j / 12);
+            ctx.lineTo(point(CPX, e, t), point(CPY, e, t));
+          }
         }
-        ctx.globalAlpha = 0.24 * dash * cA * lineFade * (1 - 0.7 * (lp / ROUTE_E));
-        ctx.lineWidth = 0.8;
+      };
+
+      if (cA > 0.01 && lineFade > 0.01) {
+        ctx.setLineDash(DASH_PATH);
+        traceRoute(ROUTE_E);
+        ctx.globalAlpha = .82 * cA * lineFade * (1 - 0.7 * (lp / ROUTE_E));
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = "rgba(170,222,255,1)";
         ctx.stroke();
         ctx.setLineDash(DASH_NONE);
@@ -672,13 +712,7 @@ function createScene(
       // The route, traced node to node. It fades as the stars take their orbits.
       if (lp > 0.01 && lineFade > 0.01) {
         const la = cA * lineFade;
-        ctx.beginPath();
-        for (let e = 0; e < ROUTE_E; e++) {
-          const p = clamp(lp - e);
-          if (p <= 0) break;
-          ctx.moveTo(CPX[e], CPY[e]);
-          ctx.lineTo(mix(CPX[e], CPX[e + 1], p), mix(CPY[e], CPY[e + 1], p));
-        }
+        traceRoute(lp);
         ctx.globalAlpha = la * 0.1;
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(120,200,255,1)";
@@ -709,9 +743,9 @@ function createScene(
         if (i === NORTH) continue;
         const lit = LIT[i];
         const tw = full ? 0.88 + 0.12 * Math.sin(now * 2 + i * 1.7) : 1;
-        const alpha = clamp(cA * (0.35 + 0.65 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
+        const alpha = clamp(cA * (i > NORTH ? unfold : 1) * (0.66 + 0.34 * lit) * tw * (1 + (DEP[i] - 1) * 1.2) * (1 - 0.1 * fin));
         if (alpha < 0.004) continue;
-        const size = clamp(U * 0.085 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 9, 28);
+        const size = clamp(U * 0.1 * NET[i * 4 + 3] * (0.55 + 0.45 * lit) * (1 + 0.35 * more) * DEP[i], 8, 25);
         ctx.globalAlpha = alpha;
         ctx.drawImage(nodeStar, CPX[i] - size / 2, CPY[i] - size / 2, size, size);
       }
@@ -723,7 +757,7 @@ function createScene(
         for (let e = 0; e < ROUTE_E; e++) {
           if (clamp(lp - e) < 1) break;
           const t2 = (tm + e * 0.21) % 1;
-          ctx.drawImage(glow, mix(CPX[e], CPX[e + 1], t2) - ps / 2, mix(CPY[e], CPY[e + 1], t2) - ps / 2, ps, ps);
+          ctx.drawImage(glow, point(CPX, e, t2) - ps / 2, point(CPY, e, t2) - ps / 2, ps, ps);
         }
       }
 
@@ -733,8 +767,8 @@ function createScene(
           const p = Math.max(0, lp - k * 0.07);
           const e = Math.min(ROUTE_E - 1, Math.floor(p));
           const fr = p - e;
-          RPX = mix(CPX[e], CPX[e + 1], fr);
-          RPY = mix(CPY[e], CPY[e + 1], fr);
+          RPX = point(CPX, e, fr);
+          RPY = point(CPY, e, fr);
           const cs = clamp(U * 0.1, 12, 24) * (1 - k * 0.12);
           ctx.globalAlpha = cA * (1 - k * 0.14);
           ctx.drawImage(glow, RPX - cs / 2, RPY - cs / 2, cs, cs);
@@ -756,9 +790,9 @@ function createScene(
       }
 
       // The North Star: a faint pinpoint in the unwritten sky, then a sharp, refined star once the route arrives.
-      const base = clamp(U * 0.42, 52, 112);
+      const base = clamp(U * 0.38, 46, 100);
       const nsz = base * (0.2 * hint * (1 - ign) + ign) * (1 + 0.15 * more + 1.3 * fin) * (full ? 1 + Math.sin(now * 2.2) * 0.03 : 1);
-      ctx.globalAlpha = cA * (0.3 * hint * (1 - ign) + ign);
+      ctx.globalAlpha = cA * (0.8 * hint * (1 - ign) + ign);
       if (nsz > 4) ctx.drawImage(northStar, nx - nsz / 2, ny - nsz / 2, nsz, nsz);
       if (ign > 0.01) {
         const core = nsz * 0.22;
@@ -787,10 +821,43 @@ function createScene(
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
+    // Keep the route behind the ridge, then draw Scorpius above the planet glow.
+    passage.paint(ctx, w, h, (u - STORY_START) / CHAPTER, full ? now : 0, px, py, quality, sparkBig);
+
+    if (SA > .01) {
+      const draw = sm(u, CH[2] + .06, CH[2] + .32);
+      // One thin dotted path for the whole constellation.
+      ctx.setLineDash(SCO_DOTS);
+      ctx.beginPath();
+      for (let e = 0; e < SCO_E; e++) {
+        const p = clamp(draw * SCO_E - e);
+        if (p <= 0) break;
+        const a = SCO_ED[e * 2];
+        const b = SCO_ED[e * 2 + 1];
+        ctx.moveTo(SPX[a], SPY[a]);
+        ctx.lineTo(mix(SPX[a], SPX[b], p), mix(SPY[a], SPY[b], p));
+      }
+      ctx.strokeStyle = "rgba(245,249,255,1)";
+      ctx.globalAlpha = .82 * SA;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash(DASH_NONE);
+
+      ctx.globalCompositeOperation = "lighter";
+      const ns = clamp(sc * .064, 8, 17);
+      for (let i = 0; i < SCO_N; i++) {
+        const big = SCO_SZ[i] >= 1;
+        const z = ns * SCO_SZ[i] * (big ? 3.4 : 2.6);
+        const tw = full ? 0.85 + 0.15 * Math.sin(now * 2 + i * 1.9) : 1;
+        ctx.globalAlpha = SA * (0.5 + 0.5 * gather) * tw;
+        ctx.drawImage(i === 7 ? sparkWarm : big ? sparkBig : sparkSmall, SPX[i] - z / 2, SPY[i] - z / 2, z, z);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
   };
 
   resize();
-  return { render, resize, pointer, setQuality };
+  return { render, resize, pointer, setQuality, lean: passage.lean };
 }
 
 export default function Hero() {
@@ -799,6 +866,7 @@ export default function Hero() {
   // null = not detected yet (SSR / first paint). true = phone / tablet / touch. false = desktop.
   const [isLite, setIsLite] = useState<boolean | null>(null);
 
+  const [phone, setPhone] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const loaderBarRef = useRef<HTMLDivElement>(null);
 
@@ -811,10 +879,17 @@ export default function Hero() {
 
   useIsoLayoutEffect(() => {
     const mq = window.matchMedia(LITE_QUERY);
+    const mobile = window.matchMedia(PHONE_QUERY);
+    const syncPhone = () => setPhone(mobile.matches);
+    syncPhone();
+    mobile.addEventListener("change", syncPhone);
     setIsLite(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setIsLite(e.matches);
     mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    return () => {
+      mq.removeEventListener("change", onChange);
+      mobile.removeEventListener("change", syncPhone);
+    };
   }, []);
 
   useIsoLayoutEffect(() => {
@@ -908,11 +983,11 @@ export default function Hero() {
     // The scene is redrawn by the GSAP ticker only while the section is on screen.
     const state: SceneState = { t: 0, burst: 0 };
     let q = initialQuality();
+    if (phone && q > 0) q = Math.min(Q_MAX, q + 1);
     const scene = createScene(canvas, lite, full, state, q);
     let visible = true;
     let master: gsap.core.Timeline | null = null;
     let target = 0;
-    let cur = 0;
     let shown = -1;
 
     /* Frame-rate governor: if the device cannot hold ~45fps it quietly lowers the canvas resolution and
@@ -922,17 +997,18 @@ export default function Hero() {
     let slowFor = 0;
     let fastFor = 0;
     let warm = 0;
-    let bestQ = 0;
+    // Respect the device budget even if the idle scene is easy to draw.
+    let bestQ = q;
     let upAt = -99;
     const govern = (time: number, dt: number) => {
       if (!visible || dt <= 0 || dt > 120) return;
-      if (++warm < 45) return;
+      if (++warm < (phone ? 16 : 45)) return;
       emaDt += (dt - emaDt) * 0.1;
       const sec = dt / 1000;
       if (emaDt > 24 && q < Q_MAX) {
         slowFor += sec;
         fastFor = 0;
-        if (slowFor > 0.7) {
+        if (slowFor > (phone ? .35 : .7)) {
           q += 1;
           if (time - upAt < 8) bestQ = q;
           scene.setQuality(q);
@@ -955,35 +1031,30 @@ export default function Hero() {
       }
     };
 
-    const tick = (time: number, dt: number, frame: number) => {
-      // The story clock chases the scroll position with a speed cap, so a fast scroll still plays
-      // every chapter in order. While the section is off screen nobody can see it, so it snaps.
-      const diff = target - cur;
-      if (!visible) {
-        cur = target;
-      } else if (Math.abs(diff) > 0.00002) {
-        const sec = Math.min(dt, 64) / 1000;
-        const ease = 1 - Math.exp(-sec * (lite ? 7 : 9));
-        const cap = sec * (diff > 0 ? 0.7 : 1.6);
-        cur += clamp(diff * ease, -cap, cap);
-      } else {
-        cur = target;
-      }
+    let lastDraw = -Infinity;
+    const tick = (time: number, dt: number) => {
+      // Native touch momentum and Lenis already ease the scroll position.
+      // Keep fast reversals and both sticky boundaries in sync with the page.
+      const cur = target;
       const moved = cur !== shown;
+      if (!visible && !moved) return;
       if (moved) {
         shown = cur;
         state.t = cur * TOTAL;
         if (master) master.progress(cur);
       }
-      // While nothing is scrolling, touch devices only need the slow ambient motion (globe spin, twinkle)
-      // and that looks identical at half the frame rate, which saves battery and heat.
-      const idleSkip = lite && !moved && (frame & 1) === 1;
+      // Leave time for CSS hover animations on slow devices. Never skip scroll frames.
+      const idleFps = phone && q >= 2 ? 16 : q >= 2 ? 24 : lite || q > 0 ? 30 : 60;
+      const bouncing = (!phone || !moved) && isJellyActive(root);
+      const budget = bouncing && lite ? 15 : idleFps;
+      const idleSkip = !moved && ((bouncing && q >= 2) || time - lastDraw < 1 / budget - .001);
       // Without ambient motion (reduced motion) the picture only changes when the clock moves.
       // Always draw one last frame after the clock settles, even if the section just left the screen,
       // so the canvas can never keep a stale picture behind the cover.
       if (!idleSkip && ((full && visible) || moved)) {
         if (full) govern(time, dt);
         scene.render(time);
+        lastDraw = time;
       }
     };
     gsap.ticker.add(tick);
@@ -992,7 +1063,7 @@ export default function Hero() {
       (entries) => {
         visible = entries[entries.length - 1].isIntersecting;
       },
-      { rootMargin: "120px 0px" }
+      { rootMargin: lite ? "0px" : "120px 0px" }
     );
     io.observe(root);
 
@@ -1006,12 +1077,47 @@ export default function Hero() {
     });
     ro.observe(canvas);
 
+    const sky = root.querySelector<HTMLElement>("." + cover.sky);
     const onPointer = (e: PointerEvent) => {
-      scene.pointer((e.clientX / window.innerWidth - 0.5) * 2, (e.clientY / window.innerHeight - 0.5) * 2);
+      const x = e.clientX / window.innerWidth - .5;
+      const y = e.clientY / window.innerHeight - .5;
+      scene.pointer(x * 2, y * 2);
+      if (sky && window.scrollY < window.innerHeight) {
+        sky.style.translate = x * -12 + "px " + y * -8 + "px";
+      }
     };
     if (!lite && full) window.addEventListener("pointermove", onPointer, { passive: true });
 
+    const stopBackgroundTap = full ? onBackgroundTap(root, event => {
+      if (state.t >= STORY_START && state.t < CH[6]) {
+        scene.lean(gsap.ticker.time, event.clientX / window.innerWidth * 2 - 1);
+      }
+    }) : undefined;
+
+    const cue = root.querySelector<HTMLButtonElement>(".exodus-scroll-hint");
+    const beginStory = () => {
+      const distance = root.offsetHeight - canvas.clientHeight;
+      const top = root.getBoundingClientRect().top + window.scrollY + distance * (STORY_START + .48) / TOTAL;
+      if (lenis) lenis.scrollTo(top, { duration: 1.35 });
+      else window.scrollTo({ top, behavior: full ? "smooth" : "instant" });
+    };
+    cue?.addEventListener("click", beginStory);
+
     const ctx = gsap.context(() => {
+      // Start only when the pinned story releases and About enters the viewport.
+      if (full) {
+        gsap.to(".exodus-scene", {
+          opacity: 0,
+          ease: "power1.inOut",
+          scrollTrigger: {
+            trigger: root,
+            start: "bottom bottom",
+            end: "bottom 22%",
+            scrub: true,
+          },
+        });
+      }
+
       const copies = gsap.utils.toArray<HTMLElement>(".exodus-copy", root);
       const coverContent = root.querySelector<HTMLElement>(".exodus-cover-content");
       const hint = root.querySelector<HTMLElement>(".exodus-scroll-hint");
@@ -1022,8 +1128,93 @@ export default function Hero() {
       const prog = root.querySelector<HTMLElement>(".exodus-progress");
       const progFill = root.querySelector<HTMLElement>(".exodus-progress-fill");
 
-      if (full && !window.matchMedia("(pointer: coarse)").matches) {
-        lenis = new Lenis({ lerp: 0.09, smoothWheel: true, syncTouch: false });
+      // Bound the distance queued ahead of the camera, not each wheel event.
+      // With exponential easing, speed <= queued distance * 60 * lerp.
+      let chapterPixels = 0;
+      let heroBottom = 0;
+      if (full) {
+        const wheelLerp = .095;
+        const touchLerp = .14;
+        let controlledSwipe = false;
+        let pageSwipe = false;
+        let viewport = 0;
+        let swipeOrigin = 0;
+        let afterAbout = false;
+        let lastMove = 0;
+        let velocity = 0;
+        lenis = new Lenis({
+          lerp: wheelLerp,
+          smoothWheel: true,
+          virtualScroll(data) {
+            const { event, deltaX, deltaY } = data;
+            if (!lenis || !chapterPixels || event.ctrlKey || event.defaultPrevented) return true;
+            const y = lenis.animatedScroll;
+            const touch = "touches" in event;
+            if (touch) {
+              // Use a short glide below About, independent of the story speed limit.
+              if (event.type === "touchstart") {
+                swipeOrigin = y;
+                afterAbout = phone && y >= heroBottom - 80;
+                lastMove = event.timeStamp;
+                velocity = 0;
+                viewport = window.innerHeight;
+                pageSwipe = lite && y >= heroBottom - canvas.clientHeight - 1;
+                controlledSwipe = event.touches.length === 1 &&
+                  (lite || y < heroBottom) &&
+                  event.target instanceof Element &&
+                  !event.target.closest("nav, dialog, [role=dialog], textarea, select, [data-lenis-prevent], [data-lenis-prevent-touch], [data-lenis-prevent-vertical]");
+                return true;
+              }
+              if (!controlledSwipe) return true;
+              if (event.type === "touchend") {
+                controlledSwipe = false;
+                if (afterAbout && velocity && event.timeStamp - lastMove < 80) {
+                  const coast = clamp(velocity * 130, -viewport * .32, viewport * .32);
+                  const reach = viewport * .94;
+                  const end = clamp(lenis.targetScroll + coast, swipeOrigin - reach, swipeOrigin + reach);
+                  lenis.scrollTo(end, { lerp: .12, programmatic: false });
+                }
+                return false;
+              }
+              if (event.touches.length !== 1 || !event.cancelable || Math.abs(deltaX) > Math.abs(deltaY)) return true;
+            } else if (y >= heroBottom && y + deltaY >= heroBottom) {
+              return true;
+            }
+            if (!deltaY) return true;
+
+            const inPage = touch && pageSwipe;
+            if (touch && afterAbout) {
+              const elapsed = Math.max(8, event.timeStamp - lastMove);
+              velocity = deltaY / elapsed;
+              lastMove = event.timeStamp;
+            }
+            const lerp = inPage ? .22 : touch ? touchLerp : wheelLerp;
+            // Allow faster touch movement without amplifying small drags.
+            const chaptersPerSecond = touch && phone ? 3.6 : touch && lite ? 3 : 2.4;
+            const lead = inPage ? viewport * (phone ? .47 : .36) : chaptersPerSecond * chapterPixels / (60 * lerp);
+            // Discard pending momentum immediately when the user reverses.
+            const pending = lenis.targetScroll - y;
+            const base = pending * deltaY < 0 ? y : lenis.targetScroll;
+            const step = phone && touch && !afterAbout ? deltaY * 1.16 : deltaY;
+            const destination = clamp(base + step, y - lead, y + lead);
+            if (touch) {
+              event.preventDefault();
+              // Limit long swipes as well as speed, without snapping to a scene.
+              const reach = pageSwipe ? viewport * (phone ? .94 : .78) : chapterPixels - 1;
+              const backLimit = pageSwipe
+                ? Math.max(swipeOrigin - reach, heroBottom - canvas.clientHeight - chapterPixels + 1)
+                : swipeOrigin - reach;
+              const top = lite
+                ? clamp(destination, backLimit, swipeOrigin + reach)
+                : destination;
+              lenis.scrollTo(top, { lerp, programmatic: false });
+              return false;
+            }
+            data.deltaY = destination - lenis.targetScroll;
+            if (!data.deltaY && event.cancelable) event.preventDefault();
+            return true;
+          },
+        });
         lenis.on("scroll", ScrollTrigger.update);
         lenisTicker = (time: number) => lenis?.raf(time * 1000);
         gsap.ticker.add(lenisTicker);
@@ -1034,13 +1225,15 @@ export default function Hero() {
         words: Array.from(copy.querySelectorAll<HTMLElement>(".tx-word")),
         body: copy.querySelector<HTMLElement>(".tx-body"),
         rule: copy.querySelector<HTMLElement>(".tx-rule"),
+        glow: copy.querySelector<HTMLElement>(".tx-glow"),
       }));
 
       gsap.set(copies, { autoAlpha: 0 });
       if (flash) gsap.set(flash, { autoAlpha: 0 });
       if (nebB) gsap.set(nebB, { autoAlpha: 0 });
       if (prog) gsap.set(prog, { autoAlpha: 0 });
-      copyParts.forEach(({ words, body, rule }) => {
+      copyParts.forEach(({ words, body, rule, glow }) => {
+        if (glow) gsap.set(glow, { autoAlpha: 0 });
         if (body) gsap.set(body, { autoAlpha: 0 });
         if (rule) gsap.set(rule, { scaleX: 0, transformOrigin: "var(--rule-origin, left center)" });
         // force3D keeps these on their own GPU layer for the whole scrub, so the text is never
@@ -1055,22 +1248,23 @@ export default function Hero() {
       const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
       master = tl;
 
+      const syncStory = (self: ScrollTrigger) => {
+        chapterPixels = (self.end - self.start) * CHAPTER / TOTAL;
+        heroBottom = self.end + canvas.clientHeight;
+        target = self.progress;
+      };
       const trig = ScrollTrigger.create({
         id: "TECHXETRA-EXODUS",
         trigger: root,
         start: "top top",
-        end: "bottom bottom",
+        end: () => "+=" + (root.offsetHeight - canvas.clientHeight),
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           target = self.progress;
         },
-        onRefresh: (self) => {
-          target = self.progress;
-        },
+        onRefresh: syncStory,
       });
-      target = trig.progress;
-      cur = target;
-
+      syncStory(trig);
 
       /* ---- Cover: we fly through it and leave the known behind ---- */
       if (hint) tl.to(hint, { autoAlpha: 0, duration: 0.1 }, 0);
@@ -1088,6 +1282,7 @@ export default function Hero() {
       }
 
       // Nebulae drift behind the scene; the warm one arrives with the North Star.
+      if (nebA && !phone) tl.fromTo(nebA, { opacity: .68 }, { opacity: 1, duration: COVER_OUT }, INTRO_HOLD);
       if (nebA) tl.to(nebA, { xPercent: -10, yPercent: -7, scale: 1.25, force3D: !lite, duration: TOTAL }, 0);
       if (nebB) {
         tl.fromTo(nebB, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.inOut" }, chapterAt(4));
@@ -1107,12 +1302,12 @@ export default function Hero() {
 
         if (prev) {
           tl.to(copies[i - 1], { autoAlpha: 0, duration: 0.12 }, at);
-          // Between artworks the camera jumps: a streak burst, a field-of-view punch and a soft flash.
+          // Ease through the chapter boundary with a short, subtle flash.
           if (prev.page !== story.page) {
             tl.to(state, { burst: 1, duration: 0.16, ease: "power2.out" }, at - 0.08);
             tl.to(state, { burst: 0, duration: 0.42, ease: "power2.inOut" }, at + 0.08);
             if (flash) {
-              tl.to(flash, { autoAlpha: 0.55, duration: 0.14 }, at - 0.04);
+              tl.to(flash, { autoAlpha: 0.08, duration: 0.14 }, at - 0.04);
               tl.to(flash, { autoAlpha: 0, duration: 0.34 }, at + 0.1);
             }
           }
@@ -1125,13 +1320,29 @@ export default function Hero() {
           tl.fromTo(
             parts.words,
             { yPercent: 115 },
-            { yPercent: 0, duration: 0.32, stagger: 0.05, ease: "power3.out", force3D: true },
+            {
+              yPercent: 0,
+              duration: 0.24,
+              stagger: 0.023,
+              ease: "power3.out",
+              force3D: true,
+            },
             enterAt
           );
         }
 
         if (parts.rule) {
           tl.fromTo(parts.rule, { scaleX: 0 }, { scaleX: 1, duration: 0.26, ease: "power2.out" }, enterAt + 0.08);
+        }
+
+        // The title ignites: a soft coloured glow rises behind the words once they land.
+        if (parts.glow) {
+          tl.fromTo(
+            parts.glow,
+            { autoAlpha: 0 },
+            { autoAlpha: full ? 0.32 : 0.22, duration: 0.3, ease: "power2.out" },
+            enterAt + 0.2
+          );
         }
 
         if (parts.body) {
@@ -1151,12 +1362,14 @@ export default function Hero() {
 
     return () => {
       ctx.revert();
+      cue?.removeEventListener("click", beginStory);
       master = null;
       io.disconnect();
       gsap.ticker.remove(tick);
       ro.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onPointer);
+      stopBackgroundTap?.();
       if (lenisTicker) {
         gsap.ticker.remove(lenisTicker);
         gsap.ticker.lagSmoothing(500, 33);
@@ -1166,13 +1379,13 @@ export default function Hero() {
         lenis.destroy();
       }
     };
-  }, [assetsReady, isLite]);
+  }, [assetsReady, isLite, phone]);
 
   const lite = isLite === true;
 
   return (
     <>
-        {!loaderGone && (
+      {!loaderGone && (
         <div
           aria-live="polite"
           aria-label={assetsReady ? "TechXetra ready" : "Loading TechXetra"}
@@ -1192,18 +1405,19 @@ export default function Hero() {
 
       <section
         ref={rootRef}
+        data-phone={phone || undefined}
         id="hero"
         style={colorVariables}
-        className={`relative ${lite ? "h-[640svh]" : "h-[700svh]"} text-[#e6ecff]`}
+        className={`relative bg-[#030610] ${lite ? "h-[450svh]" : "h-[635svh]"} text-[#e6ecff]`}
       >
-        <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#030610]">
-          {/* Deep-space colour: two slow nebulae behind the scene. */}
+        <div className="exodus-scene sticky top-0 h-[100svh] overflow-hidden bg-[#030610]">
+          {/* Deep-space colour: slow nebulae behind the scene (blue, violet, teal; amber arrives with the North Star). */}
           <div
             aria-hidden="true"
             className="exodus-neb-a pointer-events-none absolute -inset-[20%] z-[1]"
             style={{
               background:
-                "radial-gradient(38% 34% at 28% 38%, rgba(40,80,210,0.30), transparent 70%), radial-gradient(34% 30% at 74% 66%, rgba(20,130,170,0.16), transparent 70%)",
+                "radial-gradient(38% 34% at 28% 38%, rgba(40,80,210,0.30), transparent 70%), radial-gradient(34% 30% at 74% 66%, rgba(20,130,170,0.18), transparent 70%), radial-gradient(30% 26% at 82% 22%, rgba(130,70,220,0.22), transparent 70%), radial-gradient(26% 22% at 18% 84%, rgba(30,160,190,0.14), transparent 70%)",
               willChange: lite ? undefined : "transform",
             }}
           />
@@ -1216,7 +1430,7 @@ export default function Hero() {
             className="exodus-neb-b pointer-events-none absolute -inset-[20%] z-[1]"
             style={{
               background:
-                "radial-gradient(36% 30% at 24% 28%, rgba(60,170,230,0.20), transparent 70%), radial-gradient(30% 28% at 70% 70%, rgba(100,90,230,0.16), transparent 70%)",
+                "radial-gradient(36% 30% at 24% 28%, rgba(60,170,230,0.20), transparent 70%), radial-gradient(30% 28% at 70% 70%, rgba(100,90,230,0.16), transparent 70%), radial-gradient(26% 22% at 84% 20%, rgba(255,190,110,0.12), transparent 70%)",
               willChange: lite ? undefined : "transform",
             }}
           />
@@ -1240,35 +1454,40 @@ export default function Hero() {
             <span className="exodus-progress-fill absolute inset-0 origin-top bg-[#9ad7ff]" />
           </div>
 
-          {/* Cover: the original hero. HeroTitle itself is untouched. */}
           <div className="exodus-cover absolute inset-0 z-20">
-            <div className="exodus-cover-content relative flex h-full flex-col items-center justify-between px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 sm:px-10 sm:pt-28 lg:px-16">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_75%_30%_at_50%_62%,rgba(3,6,16,0.62),transparent_72%)]"
-              />
-              <div className={`${FONT.body} flex w-full max-w-[1200px] items-start justify-between gap-6 text-xs text-[#e6ecff]/60 sm:text-sm`}>
-                <span className="max-w-[60%]">{heroData.uni}</span>
+            <div className={`exodus-cover-content ${cover.cover}`}>
+              <div aria-hidden="true" className={cover.horizon} />
+              <div aria-hidden="true" className={cover.sky}>
+                {[
+                  [[4,58],[52,82],[97,49],[151,84],[188,144],[239,133],[256,96]],
+                  [[16,70],[57,38],[118,51],[154,99],[214,84],[256,124],[196,148],[154,99]],
+                ].map((points, index) => (
+                  <svg key={index} viewBox="0 0 280 170">
+                    <polyline points={points.join(" ")} pathLength="1" />
+                    {points.map(([x,y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 1.6 : 3} />)}
+                  </svg>
+                ))}
+              </div>
+              <div className={cover.meta}>
+                <span>{heroData.uni}</span>
                 <span>{heroData.year}</span>
               </div>
-
-              <div className="w-full max-w-[1200px]">
-                <HeroTitle />
-                <p className={`${FONT.display} mt-5 text-center text-[clamp(1.1rem,2.6vw,2rem)] font-light tracking-[0.04em] text-[#f4f6ff]`}>
-                  {COPY.cover}
-                </p>
-                <p className={`${FONT.body} mx-auto mt-3 max-w-md text-center text-sm leading-6 text-[#e6ecff]/65 sm:text-base`}>
-                  {COPY.tagline}
-                </p>
-                <ExcitedButton/>
+              <div className={cover.center}>
+                <div className={cover.title} role="heading" aria-level={1} aria-label="TechXetra">
+                  <HeroTitle />
+                </div>
+                <p className={cover.edition}>{COPY.cover}</p>
+                <p className={cover.tagline}>{COPY.tagline}</p>
+                <div>
+                  <ExploreButton href="/excited">Count Me In</ExploreButton>
+                </div>
               </div>
-
-              <div className="exodus-scroll-hint flex flex-col items-center gap-3">
-                <span className="relative block h-12 w-px overflow-hidden bg-white/15">
+              <button type="button" className={`exodus-scroll-hint ${cover.cue}`}>
+                <span className="relative block h-10 w-px overflow-hidden bg-white/25">
                   <span className="exodus-cue-dot absolute left-0 top-0 block h-3 w-px bg-[#f2d58a]" />
                 </span>
-                <span className={`${FONT.body} text-xs text-[#e6ecff]/55`}>Scroll</span>
-              </div>
+                Begin the story
+              </button>
             </div>
           </div>
 
@@ -1278,8 +1497,6 @@ export default function Hero() {
               const isFinal = story.position === "center";
               const align =
                 story.position === "right" ? "ml-auto" : story.position === "center" ? "mx-auto" : "";
-              const scrimAt =
-                story.position === "right" ? "100% 50%" : story.position === "center" ? "50% 50%" : "0% 50%";
               const ruleOrigin =
                 story.position === "right" ? "right center" : story.position === "center" ? "center" : "left center";
               return (
@@ -1287,42 +1504,55 @@ export default function Hero() {
                   key={story.title}
                   className={`exodus-copy absolute inset-0 flex px-6 pb-[16svh] sm:px-12 md:px-20 lg:px-28 ${positionClasses[story.position]}`}
                 >
-                  <div className="relative isolate w-full max-w-3xl">
+                  <div className={isFinal ? "relative isolate w-full max-w-3xl" : "relative isolate w-full md:max-w-[50vw] max-md:self-start max-md:mt-[max(80px,15svh)]"}>
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute -inset-x-6 -inset-y-10 -z-10 sm:-inset-x-14 sm:-inset-y-14"
                       style={{
-                        background: `radial-gradient(ellipse 85% 75% at ${scrimAt}, rgba(3,6,16,0.82) 0%, rgba(3,6,16,0.55) 48%, rgba(3,6,16,0) 100%)`,
+                        background: "radial-gradient(ellipse closest-side, #030610cd 0%, #03061091 55%, transparent 100%)",
                       }}
                     />
                     {!isFinal && (
                       <span
                         aria-hidden="true"
                         className={`tx-rule mb-5 block h-px w-14 bg-white/55 sm:mb-6 sm:w-20 ${align}`}
-                        style={{ "--rule-origin": ruleOrigin } as CSSProperties}
+                        style={
+                          {
+                            "--rule-origin": ruleOrigin,
+                            backgroundColor: ACCENT[story.page],
+                            boxShadow: `0 0 10px ${ACCENT[story.page]}`,
+                          } as CSSProperties
+                        }
                       />
                     )}
                     <h2
-                      className={`${
+                      className={`relative ${
                         isFinal
                           ? `${FONT.accent} text-[clamp(2.75rem,12vw,9rem)] leading-none tracking-[0.1em]`
-                          : `${FONT.display} text-[clamp(2.25rem,6.2vw,5.75rem)] font-light leading-[1.04] tracking-[-0.03em]`
-                      } text-[#f7f8ff] [text-shadow:0_2px_4px_rgba(0,0,0,0.7)] lg:[text-shadow:0_3px_18px_rgba(0,0,0,0.85)]`}
+                          : `${FONT.display} text-[clamp(1.8rem,5.35vw,5.2rem)] max-md:text-[clamp(1.55rem,8vw,2.8rem)] font-light leading-[1.04] tracking-[-0.03em]`
+                      } text-white [text-shadow:0_2px_4px_#020512,0_4px_18px_#020512ba]`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="tx-glow pointer-events-none absolute inset-0 -z-10 select-none blur-[14px] [text-shadow:none] sm:blur-[20px]"
+                        style={{ color: ACCENT[story.page] }}
+                      >
+                        {story.title}
+                      </span>
                       {story.title.split(" ").map((word, i, arr) => (
-                        <span
+                        <Jelly
                           key={`${word}-${i}`}
                           className={`-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom ${
                             i < arr.length - 1 ? "mr-[0.24em]" : ""
                           }`}
                         >
                           <span className="tx-word inline-block">{word}</span>
-                        </span>
+                        </Jelly>
                       ))}
                     </h2>
 
                     <p
-                      className={`tx-body ${FONT.body} mt-5 max-w-[32rem] text-base leading-7 text-[#dfe6ff]/85 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)] sm:mt-7 md:text-lg md:leading-8 lg:[text-shadow:0_2px_12px_rgba(0,0,0,0.9)] ${align}`}
+                      className={`tx-body ${FONT.body} mt-4 max-w-[44ch] text-pretty text-base leading-relaxed text-white [text-shadow:0_1px_4px_#020413,0_2px_12px_#020413] sm:mt-6 md:text-[clamp(1.075rem,1.45vw,1.375rem)] ${align}`}
                     >
                       {story.body}
                     </p>
@@ -1332,6 +1562,7 @@ export default function Hero() {
             })}
           </div>
         </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[24svh] bg-linear-to-b from-transparent to-[#030610]" />
       </section>
     </>
   );

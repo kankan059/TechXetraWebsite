@@ -33,6 +33,6 @@ export const siteConfig = {
   name: "TECHXTRA",
   year: "12th Edition",
   theme: "EXODUS × ZODIAC",
-  dates: "NOV 12-14, 2026",
+  dates: "NOV 12-14, 2027",
   location: "TEZPUR UNIVERSITY, ASSAM",
 };

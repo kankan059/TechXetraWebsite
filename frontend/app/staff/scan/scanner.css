@@ -1,0 +1,160 @@
+.staff-scan {
+  --spring: cubic-bezier(.2, 1.55, .4, 1);
+  font-family: var(--font-roboto, "Segoe UI"), sans-serif;
+  background: radial-gradient(ellipse at 15% 12%, #216e9a4d, transparent 45%),
+    radial-gradient(ellipse at 88% 24%, #673dc24a, transparent 53%), #080e21;
+}
+.staff-scan button:not(:disabled) { cursor: pointer; }
+.staff-scan button:disabled { cursor: not-allowed; }
+.staff-scan :is(button, a, input):focus-visible, .scan-log .tx-search:focus-within {
+  outline: 2px solid #9fffee;
+  outline-offset: 3px;
+}
+.scan-panel {
+  --gel: 104 242 219;
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  padding: clamp(20px, 3.5vw, 34px);
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse at 5% -10%, rgb(var(--gel) / .21), transparent 68%),
+    linear-gradient(130deg,#1b2b49,#151832);
+  border: 1px solid rgb(var(--gel) / .28);
+  box-shadow: inset 0 2px 2px #ffffff24, 0 18px 36px -22px #010515ac;
+}
+.scan-desk {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 10% 0%, #15869359, transparent 66%),
+    radial-gradient(circle at 81% 50%, #7e65df73, transparent 42%),
+    linear-gradient(140deg,#182d50,#11162e);
+}
+.scan-controls { max-width: 60%; }
+.scan-art {
+  position: absolute;
+  top: 50%;
+  right: 19%;
+  transform: translate(50%,-50%);
+  width: 246px;
+  height: 246px;
+  display: grid;
+  place-items: center;
+  z-index: -1;
+}
+.scan-art::before, .scan-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #e7deff38;
+  border-radius: 50%;
+  box-shadow: inset 0 0 40px #a592ff1a;
+}
+.scan-art::after { inset: -40px; }
+.scan-art > svg { position: absolute; left: 6%; top: 23%; color: #ffe498; }
+.scan-art > svg:last-child { inset: auto 9% 20% auto; color: #ffc6ea; }
+.scan-art span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 142px;
+  height: 150px;
+  border-radius: 32px;
+  color: #213063;
+  background: linear-gradient(125deg,transparent 25%,#fff8 34%,transparent 50%),
+    linear-gradient(145deg,#adffdf,#7deaff 44%,#b2a0ff 78%,#f8bae9);
+  box-shadow: inset 0 4px 5px white, inset 0 -6px 8px #4c369780, 0 18px 22px #07042d69;
+  transform: rotate(11deg);
+}
+.scan-art span::after {
+  content: "";
+  position: absolute;
+  width: 114%;
+  height: 4px;
+  background: #ecfff8;
+  box-shadow: 0 0 7px 2px #50ffcc, 0 0 20px 4px #16ffdc;
+  border-radius: 8px;
+}
+.scan-desk:has(video) .scan-art { display: none; }
+.scan-desk:has(video) .scan-controls { max-width: 580px; margin: auto; }
+.scan-controls video { max-height: 50svh; }
+.scan-controls .admission-controls > label, .scan-controls form input, .scan-log .tx-search {
+  background: #050c244f;
+  border: 1px solid rgb(var(--gel) / .23);
+  border-radius: 16px;
+  box-shadow: inset 0 2px 5px #080d2742;
+}
+.scan-controls .admission-controls > label {
+  padding: 0 15px;
+  min-height: 50px;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  cursor: pointer;
+}
+.scan-controls input[type="checkbox"] { accent-color: #72fbe0; }
+.scan-controls .admission-controls > label input {
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 25px;
+  background: #566589;
+  cursor: pointer;
+}
+.scan-controls .admission-controls > label input::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(white,#d7e5ff);
+  box-shadow: 0 2px 5px #0005;
+}
+.scan-controls .admission-controls > label input:checked { background: #119f94; }
+.scan-controls .admission-controls > label input:checked::before { transform: translateX(20px); }
+.scan-controls .admission-controls > button, .scan-controls [aria-live] button, .scan-log .tx-gem {
+  border-radius: 16px;
+  font-weight: 600;
+  color: #101e39;
+  background: linear-gradient(175deg,#fffa,transparent 48%,#fff4), rgb(var(--gel));
+  box-shadow: inset 0 2px 2px #fffb, inset 0 -4px 6px #23236044, 0 6px 22px rgb(var(--gel) / .18);
+}
+.scan-controls [aria-live] + button { --gel: 176 176 255; }
+.scan-log.scan-panel { --gel: 197 163 255; }
+.scan-log .tx-gem { display: grid; place-items: center; width: 44px; height: 44px; }
+.scan-log .tx-action, .scan-controls form button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 15px;
+  border: 1px solid rgb(var(--gel) / .28);
+  background: linear-gradient(rgb(var(--gel) / .19), rgb(var(--gel) / .06));
+}
+.scan-controls form button:disabled { opacity: .55; }
+.scan-log .tx-search input:focus-visible { outline: none; }
+.scan-log [aria-busy] > div:hover { background: #ffffff05; }
+@media (max-width: 767px) {
+  .scan-art { top: 38px; right: 42px; transform: translate(50%,-50%) scale(.31); }
+  .scan-art::before, .scan-art::after { display: none; }
+  .scan-controls { max-width: none; }
+  .scan-controls h1 { padding-right: 55px; margin-bottom: 18px; font-size: clamp(20px,6vw,26px); }
+  .scan-log .tx-search { order: 1; width: 100%; }
+  .scan-log .tx-gem { display: none; }
+  .scan-log .tx-action { padding: 0 10px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .staff-scan button,.scan-controls input::before { transition: transform .35s var(--spring); }
+  .staff-scan button:enabled:active { transform: scale(.96); }
+  .scan-art span::after { animation: staff-sweep 2.6s ease-in-out alternate 2; }
+  @media (hover: hover) {
+    .staff-scan button:enabled:hover:not(:active) { transform: translateY(-2px); }
+  }
+}
+@keyframes staff-sweep {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-42px); }
+  75% { transform: translateY(42px); }
+}

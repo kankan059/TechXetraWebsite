@@ -1,6 +1,7 @@
 
 "use client";
 
+import Jelly from "@/components/effects/Jelly";
 import { useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { HeroQuestion } from "@/data/info/hero-qa";
@@ -397,8 +398,8 @@ export default function HeroQA({ questions }: HeroQAProps) {
           </div>
 
           <h2 className="font-roboto text-[clamp(2.5rem,7vw,6rem)] uppercase leading-[0.92] tracking-tight text-white">
-            Got questions
-            <span className="text-cyan-300">?</span>
+            <Jelly>Got</Jelly>{" "}
+            <Jelly>questions<span className="text-cyan-300">?</span></Jelly>
           </h2>
 
           <p className="mt-5 max-w-xl text-sm leading-7 text-slate-300/65 sm:mt-6 sm:text-base sm:leading-8">
