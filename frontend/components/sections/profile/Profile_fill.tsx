@@ -241,7 +241,7 @@ export default function Profile_fill() {
             Back to home
           </Link>
           <span className="text-[10px] tracking-[0.12em] text-white/45 sm:text-xs">
-            TECHXETRA 2026
+            TECHXETRA 2027
           </span>
         </header>
 
@@ -256,18 +256,18 @@ export default function Profile_fill() {
               <p className="font-pixel mb-3 text-[10px] font-medium uppercase tracking-[0.24em] text-cyan-300 sm:mb-4 sm:text-sm sm:tracking-[0.28em]">
                 Profile
               </p>
-              <h1 className="font-autotech max-w-full break-words text-[clamp(2rem,10vw,3.5rem)] font-semibold uppercase leading-[0.92] tracking-[-0.055em] sm:max-w-xl sm:text-5xl lg:text-4xl xl:text-5xl">
+              <h1 className="font-roboto max-w-full break-words text-[clamp(2rem,10vw,3.5rem)] font-semibold uppercase leading-[0.92] tracking-[-0.055em] sm:max-w-xl sm:text-5xl lg:text-4xl xl:text-5xl">
                 <span className="block whitespace-nowrap">Complete</span>
                 <span className="mt-2 block whitespace-nowrap text-white/45">your</span>
                 <span className="mt-2 block whitespace-nowrap text-cyan-300">profile.</span>
               </h1>
-              <p className="font-heading mt-5 max-w-sm text-sm leading-6 text-white/50 sm:mt-7 sm:text-base sm:leading-7">
+              <p className="font-pixel mt-5 max-w-sm text-sm leading-6 text-white/50 sm:mt-7 sm:text-base sm:leading-7">
                 Add your contact and institution details to continue to the TechXetra dashboard.
               </p>
               <div className="mt-6 flex items-center gap-3 sm:mt-10">
                 <Star className="bg-cyan-300" />
                 <span className="font-cta text-xs uppercase tracking-[0.18em] text-white/40">
-                  Participant profile · 2026
+                  Participant profile · 2027
                 </span>
               </div>
             </div>
@@ -475,14 +475,14 @@ export default function Profile_fill() {
               </form>
 
               <div className="mt-6 font-cta border-t border-white/10 pt-4 text-center text-xs text-white/35">
-                TechXetra 2026
+                TechXetra 2027
               </div>
             </div>
           </div>
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-[10px] text-white/35 sm:pt-5 sm:text-xs">
-          <span className="font-cta">TECHXETRA 2026</span>
+          <span className="font-cta">TECHXETRA 2027</span>
           <Link href="/" className="transition hover:text-cyan-200">
             Home
           </Link>

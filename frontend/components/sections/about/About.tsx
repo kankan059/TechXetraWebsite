@@ -1,344 +1,120 @@
-
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import Image from "next/image";
+import { useRef, useState } from "react";
+import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import LogoStatic from "@/components/animations/LogoStatic";
+import about from "@/data/info/about";
+import Jelly from "@/components/effects/Jelly";
+import styles from "./About.module.css";
 
-import LogoTech from "@/components/animations/LogoTech";
-import SectionTitle from "@/components/ui/SectionTitle";
-import TextReveal from "@/components/ui/TextReveal";
-import aboutInfo from "@/data/info/about";
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-gsap.registerPlugin(ScrollTrigger);
+// The contour follows the skyline of ascent.webp so the moon sets behind the print.
+const ridge = [
+  [0, 271], [43, 261], [87, 251], [140, 275], [196, 288], [280, 260],
+  [347, 276], [405, 241], [449, 255], [480, 209], [491, 210], [527, 181],
+  [551, 199], [564, 197], [589, 221], [620, 205], [657, 170], [674, 175],
+  [697, 155], [710, 126], [722, 123], [754, 91], [765, 104], [774, 103],
+  [792, 136], [809, 145], [826, 139], [848, 169], [864, 160], [889, 182],
+  [912, 175], [929, 155], [948, 160], [981, 129], [994, 131], [1001, 95],
+  [1018, 77], [1036, 94], [1044, 90], [1065, 50], [1078, 43], [1100, 19],
+].map(([x, y]) => (x / 11) + "% " + (y / 6.14) + "%").join(", ");
 
-const About = () => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
+function NorthStar() {
+  return (
+    <svg viewBox="-50 -50 100 100" aria-hidden="true" fill="currentColor">
+      <ellipse rx="1" ry="44" />
+      <ellipse rx=".85" ry="31" transform="rotate(60)" />
+      <ellipse rx=".85" ry="31" transform="rotate(-60)" />
+      <circle r="4" fill="white" />
+    </svg>
+  );
+}
 
-  const logoProgressRef = useRef({ value: 0 });
-  const logoOpacityRef = useRef({ value: 0.7 });
+export default function About() {
+  const section = useRef<HTMLElement>(null);
 
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+  useGSAP(() => {
+    const motion = gsap.matchMedia();
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      const root = section.current;
+      if (!root) return;
 
-    const ctx = gsap.context(() => {
-      const titleChars = Array.from(
-        section.querySelectorAll<HTMLElement>(".section-title-char")
-      );
-
-      const titleDot = section.querySelector<HTMLElement>(
-        ".section-title-dot"
-      );
-
-      const eyebrowChars = Array.from(
-        section.querySelectorAll<HTMLElement>(
-          ".section-title-eyebrow-char"
-        )
-      );
-
-      const eyebrowLine = section.querySelector<HTMLElement>(
-        ".section-title-eyebrow-line"
-      );
-
-      const isMobile = window.matchMedia(
-        "(max-width: 767px)"
-      ).matches;
-
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
-      if (reducedMotion) {
-        gsap.set(
-          [...titleChars, ...eyebrowChars, titleDot, eyebrowLine].filter(
-            (element): element is HTMLElement => element !== null
-          ),
-          { clearProps: "all", autoAlpha: 1 }
-        );
-
-        if (logoRef.current) {
-          gsap.set(logoRef.current, {
-            autoAlpha: 1,
-            scale: 1,
-          });
-        }
-
-        logoProgressRef.current.value = 1;
-        logoOpacityRef.current.value = 1;
-
-        return;
-      }
-
-      if (titleChars.length) {
-        gsap.set(titleChars, {
-          autoAlpha: 0,
-          yPercent: 110,
-          rotationX: -65,
-          transformOrigin: "50% 100%",
+      gsap.timeline({
+        scrollTrigger: { trigger: root, start: "top bottom", end: "top 18%", scrub: true },
+        defaults: { ease: "power2.out" },
+      })
+        .from(root.querySelectorAll("." + styles.story + " > *"), {
+          opacity: 0, y: 44, stagger: 0.09, duration: 0.73,
         });
-      }
 
-      if (titleDot) {
-        gsap.set(titleDot, {
-          autoAlpha: 0,
-          scale: 0.3,
-        });
-      }
-
-      if (eyebrowChars.length) {
-        gsap.set(eyebrowChars, {
-          autoAlpha: 0,
-          y: 8,
-        });
-      }
-
-      if (eyebrowLine) {
-        gsap.set(eyebrowLine, {
-          scaleX: 0,
-          transformOrigin: "left center",
-        });
-      }
-
-      const textTimeline = gsap.timeline({
-        scrollTrigger: {
-          id: "TECHXETRA-ABOUT-HEADING",
-          trigger: section,
-          start: "top 82%",
-          end: "top 28%",
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      if (eyebrowLine) {
-        textTimeline.fromTo(
-          eyebrowLine,
-          { scaleX: 0 },
-          { scaleX: 1, duration: 0.4, ease: "none" },
-          0
-        );
-      }
-
-      if (eyebrowChars.length) {
-        textTimeline.to(
-          eyebrowChars,
-          {
-            autoAlpha: 1,
-            y: 0,
-            stagger: 0.012,
-            duration: 0.7,
-            ease: "none",
+      // The landscape sits below the copy on phones, so follow its own entry.
+      const landscape = root.querySelector("." + styles.landscape);
+      if (landscape) {
+        gsap.from(landscape, {
+          opacity: 0, y: 64, ease: "power1.out",
+          scrollTrigger: {
+            trigger: landscape,
+            start: "top bottom",
+            end: () => window.matchMedia("(max-width: 740px)").matches ? "top 65%" : "top 20%",
+            scrub: true,
           },
-          0.05
-        );
-      }
-
-      if (titleChars.length) {
-        textTimeline.to(
-          titleChars,
-          {
-            autoAlpha: 1,
-            yPercent: 0,
-            rotationX: 0,
-            stagger: 0.035,
-            duration: 1.2,
-            ease: "none",
-          },
-          0.12
-        );
-      }
-
-      if (titleDot) {
-        textTimeline.to(
-          titleDot,
-          {
-            autoAlpha: 1,
-            scale: 1,
-            duration: 0.25,
-            ease: "none",
-          },
-          0.7
-        );
-      }
-
-      const logo = logoRef.current;
-
-      if (logo) {
-        gsap.set(logo, {
-          autoAlpha: 1,
-          scale: 1,
-          transformOrigin: "center center",
         });
-
-        if (isMobile) {
-          // On mobile, draw the logo once and keep it visible.
-          logoProgressRef.current.value = 0;
-          logoOpacityRef.current.value = 1;
-
-          gsap.to(logoProgressRef.current, {
-            value: 1,
-            duration: 1.2,
-            ease: "power2.out",
-          });
-
-          gsap.to(logoOpacityRef.current, {
-            value: 1,
-            duration: 0.3,
-            ease: "none",
-          });
-        } else {
-          // Keep the original scroll animation on desktop.
-          const logoTimeline = gsap.timeline({
-            scrollTrigger: {
-              id: "TECHXETRA-ABOUT-LOGO",
-              trigger: section,
-              start: "top 70%",
-              end: "bottom 20%",
-              scrub: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-
-          logoTimeline
-            .to(
-              logoProgressRef.current,
-              {
-                value: 1,
-                duration: 2,
-                ease: "none",
-              },
-              0
-            )
-            .to(
-              logoOpacityRef.current,
-              {
-                value: 1,
-                duration: 1.5,
-                ease: "none",
-              },
-              0
-            )
-            .to(
-              logoProgressRef.current,
-              {
-                value: 0,
-                duration: 2,
-                ease: "none",
-              },
-              3
-            )
-            .to(
-              logoOpacityRef.current,
-              {
-                value: 0,
-                duration: 1.5,
-                ease: "none",
-              },
-              3.2
-            )
-            .to(
-              logo,
-              {
-                scale: 0.86,
-                autoAlpha: 0,
-                duration: 1,
-                ease: "none",
-              },
-              3.3
-            );
-        }
       }
-    }, section);
+    });
+    return () => motion.revert();
+  }, { scope: section });
 
-    return () => ctx.revert();
-  }, []);
+  const [active, setActive] = useState(about.stories[0].id);
+  const next = () => {
+    const index = about.stories.findIndex(story => story.id === active);
+    setActive(about.stories[(index + 1) % about.stories.length].id);
+  };
 
   return (
-    <section
-      ref={sectionRef}
-      id="about"
-      className="relative isolate w-full overflow-hidden px-4 py-16 text-white sm:px-6 sm:py-20 md:px-8 md:py-24 lg:px-12 lg:py-28 xl:px-20"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute -left-40 top-1/4 h-72 w-72 rounded-full bg-cyan-400/[0.045] blur-[120px] sm:h-96 sm:w-96" />
-
-        <div className="absolute -right-40 bottom-0 h-80 w-80 rounded-full bg-blue-600/[0.06] blur-[130px]" />
-
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_80%,transparent)]" />
-      </div>
-
-      <div className="mx-auto w-full max-w-[1440px]">
-        <header className="relative z-10 mb-10 sm:mb-12 md:mb-14 lg:mb-16">
-          <SectionTitle
-            title={aboutInfo.title}
-            eyebrow={aboutInfo.eyebrow}
-            align="left"
-          />
-        </header>
-
-        <div className="relative z-10 grid grid-cols-1 items-center gap-8 sm:gap-10 md:gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:gap-16 2xl:gap-24">
-          <div
-            ref={logoRef}
-            className="relative mx-auto flex h-[260px] w-full max-w-[340px] items-center justify-center sm:h-[340px] sm:max-w-[440px] md:h-[390px] md:max-w-[500px] lg:h-[420px] lg:max-w-none xl:h-[500px]"
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-[12%] rounded-full border border-cyan-300/[0.08]"
-            />
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-[22%] rounded-full border border-dashed border-blue-300/[0.12]"
-            />
-
-            <div className="relative h-full w-full">
-              <LogoTech
-                progressRef={logoProgressRef}
-                opacityRef={logoOpacityRef}
-              />
-            </div>
+    <section ref={section} id="about" aria-labelledby="about-name" data-sky={active} className={styles.about}>
+      <div className={styles.stage}>
+        <div className={styles.story}>
+          <h2 className={styles.name} id="about-name">
+            {/* <span className={styles.logo}><LogoStatic /></span> */}
+            {about.title.split(" ").map(word => <Jelly key={word}>{word}</Jelly>)}
+          </h2>
+          <p className={styles.intro}>{about.intro}</p>
+          <div role="group" aria-label="Explore TechXetra" className={styles.route}>
+            {about.stories.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={id === active}
+                aria-controls="about-story" onClick={() => setActive(id)}>
+                <span />
+                {label}
+              </button>
+            ))}
           </div>
+          <div id="about-story" className={styles.copy} aria-live="polite" aria-atomic="true">
+            {about.stories.map(({ id, text }) => (
+              <p key={id} aria-hidden={id !== active}>{text}</p>
+            ))}
+          </div>
+        </div>
 
-          <div className="min-w-0 lg:py-4 xl:py-8">
-            <div
-              aria-hidden="true"
-              className="mb-6 h-px w-16 bg-gradient-to-r from-cyan-300 via-blue-400/70 to-transparent sm:mb-8 sm:w-20"
-            />
-
-            <TextReveal
-              text={aboutInfo.description}
-              as="p"
-              split="words"
-              stagger={0.025}
-              duration={0.85}
-              y={24}
-              rotateX={-15}
-              className="w-full max-w-[58ch] font-pixel text-[clamp(0.9rem,0.45vw+0.8rem,1.15rem)] leading-[1.9] tracking-[0.005em] text-white/75 sm:text-base sm:leading-[1.95] md:text-[1.05rem] lg:text-[clamp(0.9rem,0.35vw+0.75rem,1.1rem)] lg:leading-[1.9] xl:text-[1.15rem] xl:leading-[1.95]"
-            />
-
-            <div className="mt-7 border-t border-white/10 pt-5 sm:mt-9 sm:pt-6 md:mt-10">
-              <TextReveal
-                text={aboutInfo.tagline}
-                as="p"
-                split="chars"
-                stagger={0.025}
-                duration={0.6}
-                y={12}
-                rotateX={-30}
-                delay={0.2}
-                className="max-w-[52ch] font-heading text-[clamp(0.7rem,0.55vw+0.55rem,0.95rem)] uppercase leading-[1.9] tracking-[0.12em] text-cyan-300/90 sm:tracking-[0.17em] md:text-sm"
-              />
-            </div>
+        <div className={styles.landscape}>
+          <svg className={styles.chart} viewBox="0 0 1100 814" aria-hidden="true">
+            {[[402,255], [492,165], [551,185], [586,92], [896,137], [965,177], [1014,116], [1087,132]].map(([x,y]) => (
+              <circle key={x} cx={x} cy={y} r={x === 586 || x === 965 ? 4 : 2.4} />
+            ))}
+          </svg>
+          <button type="button" className={styles.polaris} aria-label="Show the next festival story"
+            aria-controls="about-story" onClick={next}>
+            <NorthStar />
+          </button>
+          <div className={styles.print} aria-hidden="true"
+            style={{ clipPath: "polygon(" + ridge + ", 100% 100%, 0 100%)" }}>
+            <Image src="/assets/exodus/ascent.webp" alt="" fill sizes="(max-width: 740px) 130vw, 85vw" />
           </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default About;
+}

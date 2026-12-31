@@ -1,315 +1,47 @@
-
-export type ScheduleEvent = {
-  id: string;
-  time: string;
-  endTime: string;
+export type ScheduleInput = {
+  eventId?: string | null;
+  dayNumber: number;
   title: string;
+  category: string;
   description: string;
   venue: string;
-  category: string;
+  startTime: string;
+  endTime: string;
+  confirmed: boolean;
 };
 
-export type ScheduleDay = {
-  id: string;
-  label: string;
-  date: string;
-  theme: string;
-  events: ScheduleEvent[];
+export type ScheduleEntry = ScheduleInput & { id: string };
+export type Programme = {
+  days: { dayNumber: number; date: string }[];
+  entries: ScheduleEntry[];
 };
 
-export const schedule: ScheduleDay[] = [
-  {
-    id: "day-1",
-    label: "Day One",
-    date: "13 NOV 2026",
-    theme: "The Beginning",
-    events: [
-      {
-        id: "northrun",
-        time: "06:00 AM",
-        endTime: "07:00 AM",
-        title: "NORTHRUN: Grand Marathon",
-        description: "Grand marathon event at TechXetra 2026.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "frontend-frenzy",
-        time: "10:00 AM",
-        endTime: "01:00 PM",
-        title: "Frontend Frenzy",
-        description: "A frontend development competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "techxibition-school-junior",
-        time: "10:00 AM",
-        endTime: "01:00 PM",
-        title: "TechXibition (School Level, Class 5-8)",
-        description: "Technology exhibition for students of classes 5-8.",
-        venue: "TBA",
-        category: "Exhibition",
-      },
-      {
-        id: "grandmasterix",
-        time: "10:00 AM",
-        endTime: "05:00 PM",
-        title: "GrandmasteriX: Chess",
-        description: "Chess competition for TechXetra participants.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "robo-drift",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Robo Drift",
-        description: "Robotics-based drifting competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "robo-soccer",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Robo Soccer",
-        description: "Robotic soccer competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "algo-maze",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Algo Maze",
-        description: "Algorithm-based maze-solving challenge.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "kinematic-model",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "Kinematic Model",
-        description: "Kinematic model design and demonstration event.",
-        venue: "TBA",
-        category: "Technical",
-      },
-      {
-        id: "ideathon",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "Ideathon",
-        description: "Develop and present innovative ideas.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "upcycle",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "UP:CYCLE: Waste Management Pitch",
-        description: "Present ideas for waste management and sustainability.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "hackxetra",
-        time: "01:00 PM",
-        endTime: "06:00 PM",
-        title: "HackXetra: Hackathon",
-        description: "Collaborate to develop innovative technical solutions.",
-        venue: "TBA",
-        category: "Hackathon",
-      },
-      {
-        id: "trinket-tales",
-        time: "02:30 PM",
-        endTime: "05:00 PM",
-        title: "Trinket Tales",
-        description: "A recreational event at TechXetra 2026.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-    ],
-  },
-  {
-    id: "day-2",
-    label: "Day Two",
-    date: "14 NOV 2026",
-    theme: "Create & Compete",
-    events: [
-      {
-        id: "techxibition-school-senior",
-        time: "10:00 AM",
-        endTime: "01:00 PM",
-        title: "TechXibition (School Level, Class 9-12)",
-        description: "Technology exhibition for students of classes 9-12.",
-        venue: "TBA",
-        category: "Exhibition",
-      },
-      {
-        id: "techxibition-ug",
-        time: "10:00 AM",
-        endTime: "01:00 PM",
-        title: "TechXibition (UG Level)",
-        description: "Technology exhibition for undergraduate students.",
-        venue: "TBA",
-        category: "Exhibition",
-      },
-      {
-        id: "syntax-junior",
-        time: "10:00 AM",
-        endTime: "12:00 PM",
-        title: "SYNTAX: Mega Debate Competition (Junior Grade)",
-        description: "Mega debate competition for classes 9-12.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "treasure-hunt",
-        time: "10:00 AM",
-        endTime: "05:00 PM",
-        title: "Treasure Hunt",
-        description: "A treasure hunt challenge for participants.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "circuitrix",
-        time: "12:00 PM",
-        endTime: "02:00 PM",
-        title: "Circuitrix: Circuit Building",
-        description: "Circuit-building technical competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "constrolix",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "Constrolix: Bridge Construction",
-        description: "Bridge construction and engineering challenge.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "syntax-senior",
-        time: "02:00 PM",
-        endTime: "05:00 PM",
-        title: "SYNTAX: Mega Debate Competition (Senior Grade)",
-        description: "Mega debate competition for degree and master's students.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "trinket-tales",
-        time: "02:30 PM",
-        endTime: "05:00 PM",
-        title: "Trinket Tales",
-        description: "A recreational event at TechXetra 2026.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "cubernetics",
-        time: "03:00 PM",
-        endTime: "06:00 PM",
-        title: "Cubernetics: Rubik's Cube",
-        description: "Rubik's Cube solving competition.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-    ],
-  },
-  {
-    id: "day-3",
-    label: "Day Three",
-    date: "15 NOV 2026",
-    theme: "The Grand Finale",
-    events: [
-      {
-        id: "robo-drift",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Robo Drift",
-        description: "Robotics-based drifting competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "robo-soccer",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Robo Soccer",
-        description: "Robotic soccer competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "algo-maze",
-        time: "11:00 AM",
-        endTime: "04:00 PM",
-        title: "Algo Maze",
-        description: "Algorithm-based maze-solving challenge.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "conxetra",
-        time: "11:00 AM",
-        endTime: "05:00 PM",
-        title: "ConXetra",
-        description: "A recreational event at TechXetra 2026.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "cad-clash",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "CAD Clash: AutoCAD",
-        description: "AutoCAD design competition.",
-        venue: "TBA",
-        category: "Competition",
-      },
-      {
-        id: "tic-on-board",
-        time: "12:00 PM",
-        endTime: "04:00 PM",
-        title: "Tic(k) on Board",
-        description: "A board-based recreational competition.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-      {
-        id: "scholars-orbit",
-        time: "12:00 PM",
-        endTime: "02:00 PM",
-        title: "Scholar's Orbit (Research Based)",
-        description: "Research-based event for participating students.",
-        venue: "TBA",
-        category: "Research",
-      },
-      {
-        id: "hackxetra",
-        time: "01:00 PM",
-        endTime: "06:00 PM",
-        title: "HackXetra: Hackathon",
-        description: "Collaborate to develop innovative technical solutions.",
-        venue: "TBA",
-        category: "Hackathon",
-      },
-      {
-        id: "trinket-tales",
-        time: "02:30 PM",
-        endTime: "05:00 PM",
-        title: "Trinket Tales",
-        description: "A recreational event at TechXetra 2026.",
-        venue: "TBA",
-        category: "Recreational",
-      },
-    ],
-  },
-];
+const themes = ["The Beginning", "Create & Compete", "The Grand Finale"];
+const labels = ["Day One", "Day Two", "Day Three"];
+
+export function scheduleDate(date: string) {
+  return new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", {
+    timeZone: "UTC", day: "2-digit", month: "short", year: "numeric",
+  }).toUpperCase();
+}
+
+// PostgreSQL times are festival-local (IST), regardless of the viewer's timezone.
+export function scheduleTime(clock: string) {
+  const [hours, minutes] = clock.split(":");
+  const hour = Number(hours);
+  return `${hour % 12 || 12}:${minutes} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+export function scheduleDays({ days, entries }: Programme) {
+  return days.map(({ dayNumber, date }) => ({
+    id: `day-${dayNumber}`,
+    date: scheduleDate(date),
+    label: labels[dayNumber - 1] ?? `Day ${dayNumber}`,
+    theme: themes[dayNumber - 1] ?? "Festival events",
+    events: entries.filter(entry => entry.dayNumber === dayNumber).map(entry => ({
+      ...entry,
+      time: scheduleTime(entry.startTime),
+      endTime: scheduleTime(entry.endTime),
+    })),
+  }));
+}

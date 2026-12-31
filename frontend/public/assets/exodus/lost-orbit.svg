@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 336">
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".47" stop-color="#e1f3ff"/>
+      <stop offset=".75" stop-color="#a0badf"/>
+      <stop offset="1" stop-color="#617ca7"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#5497ff" stop-opacity=".75"/>
+      <stop offset=".65" stop-color="#2764e2" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#203dba" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx=".3" cy=".05" r=".94">
+      <stop stop-color="#fff" stop-opacity=".34"/>
+      <stop offset=".31" stop-color="#316aff" stop-opacity=".1"/>
+      <stop offset=".63" stop-color="#19164c" stop-opacity=".55"/>
+      <stop offset=".95" stop-color="#060d27" stop-opacity=".98"/>
+      <stop offset="1" stop-color="#3069a2" stop-opacity=".82"/>
+    </radialGradient>
+    <linearGradient id="band" x2="1" y2="0">
+      <stop stop-color="#729de7"/>
+      <stop offset=".25" stop-color="#cceaff"/>
+      <stop offset=".55" stop-color="#fff0ce"/>
+      <stop offset="1" stop-color="#edaa87"/>
+    </linearGradient>
+    <clipPath id="disc"><circle r="107"/></clipPath>
+    <g id="four" fill="url(#ice)" fill-rule="evenodd">
+      <path d="M0 144 107 0H163L58 140H179V0H232V140H258V184H232V236H179V184H0Z" transform="scale(.82 1)"/>
+    </g>
+    <path id="spark" d="M0-29C3-4 4-3 22 0 4 3 3 4 0 29-3 4-4 3-22 0-4-3-3-4 0-29" fill="#fff8de"/>
+    <g id="paper">
+      <path d="M-22-12 20 0-22 12-13 0Z" fill="#ffe3a3"/>
+      <path d="M-13 0H20L-22 12Z" fill="#c48250"/>
+    </g>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .planet { animation: float 9s ease-in-out infinite; }
+      .still { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flight { display: none; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(5px); }
+      50% { transform: translateY(-5px); }
+    }
+  </style>
+  <circle cx="420" cy="168" r="168" fill="url(#halo)"/>
+  <g class="planet">
+    <g transform="translate(420 168) scale(.94) rotate(-19)">
+      <g fill="none" stroke="url(#band)">
+        <ellipse rx="188" ry="38" stroke-width="8"/>
+        <ellipse rx="177" ry="34" stroke-width="3" opacity=".7"/>
+        <ellipse rx="201" ry="44" opacity=".65"/>
+      </g>
+      <g clip-path="url(#disc)">
+        <circle r="107" fill="#739aea"/>
+        <path d="M-110-116H110V-73Q18-36-110-68" fill="#ceffff"/>
+        <path d="M-109-81Q-15-39 110-80V-52Q-7-12-109-55" fill="#77dbfb"/>
+        <path d="M-112-45Q-20-11 115-43V-10Q7 19-112-13" fill="#afdefd"/>
+        <path d="M-113-35Q-34-9 17-22T115-29V-21Q-14 9-113-24" fill="#7db3ff"/>
+        <path d="M-110-10Q-56 6 25 0T109-13V19Q10 42-110 14" fill="#8c79d3"/>
+        <path d="M-112 35Q-11 68 112 30V77H-112" fill="#83acfa"/>
+        <path d="M-118-2Q-12 22 118 0M-119-49Q-11-14 119-51M-119 27Q-18 53 119 19" fill="none" stroke="#e1eaed" stroke-width="3"/>
+        <circle r="107" fill="url(#shadow)"/>
+        <path d="M-130 31Q0 78 130 31" fill="none" stroke="#060c22" stroke-opacity=".66" stroke-width="13"/>
+      </g>
+      <circle r="107" fill="none" stroke="#93dfff" stroke-opacity=".45"/>
+      <g fill="none" stroke="url(#band)">
+        <path d="M-188 0a188 38 0 0 0 376 0" stroke-width="8"/>
+        <path d="M-177 0a177 34 0 0 0 354 0" stroke-width="3" opacity=".7"/>
+        <path d="M-201 0a201 44 0 0 0 402 0" opacity=".65"/>
+      </g>
+    </g>
+    <use href="#spark" x="369" y="80"/>
+    <use href="#spark" transform="translate(553 148) scale(.46)"/>
+  </g>
+  <use href="#four" x="16" y="50"/>
+  <use href="#four" x="612" y="50"/>
+  <use href="#spark" transform="translate(261 268) scale(.42)"/>
+  <path id="route" d="M20 64C132-16 218 24 268 38S321 61 353 71" stroke="#bedaff" stroke-width="1.6" stroke-dasharray="3 8" stroke-linecap="round" fill="none" opacity=".62"/>
+  <use class="still" href="#paper" transform="translate(272 40) rotate(22)"/>
+  <g class="flight">
+    <use href="#paper"/>
+    <animateMotion dur="12s" begin="-3s" repeatCount="indefinite" rotate="auto">
+      <mpath href="#route"/>
+    </animateMotion>
+    <animate attributeName="opacity" dur="12s" begin="-3s" repeatCount="indefinite"
+      values="0;1;1;0;0" keyTimes="0;.075;.88;.975;1"/>
+  </g>
+</svg>

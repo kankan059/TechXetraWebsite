@@ -63,12 +63,17 @@ export default function FormSchemaBuilder({
     updates: Partial<FormFieldDefinition>
   ) => {
     const next = [...schema];
-    const target = { ...next[index], ...updates };
+    const currentField = next[index];
+    const target = { ...currentField, ...updates };
 
-    // Auto-update ID if label changed and ID was still auto-generated
-    if (updates.label && target.id.startsWith("question_")) {
+    // Keep deriving the identifier while it still matches the generated value.
+    if (
+      updates.label !== undefined &&
+      (currentField.id.startsWith("question_") ||
+        currentField.id === slugify(currentField.label))
+    ) {
       const generatedId = slugify(updates.label);
-      if (generatedId) target.id = generatedId;
+      target.id = generatedId;
     }
 
     next[index] = target;
@@ -171,7 +176,7 @@ export default function FormSchemaBuilder({
           ) : (
             schema.map((field, idx) => (
               <div
-                key={field.id + idx}
+                key={idx}
                 className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4 transition hover:border-white/20"
               >
                 {/* Header Controls */}

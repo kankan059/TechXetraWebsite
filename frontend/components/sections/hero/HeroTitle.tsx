@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import Image from "next/image";
+import Jelly from "@/components/effects/Jelly";
 import gsap from "gsap";
 
 const TITLE_POSITION = {
@@ -104,14 +105,16 @@ export default function HeroTitle() {
     >
       <div className="relative h-[clamp(15rem,21vw,21rem)] w-full">
         {/* Central X */}
-        <div
-          className="
+        <Jelly
+          as="div"
+          data-title-part="x"
+          className={`
             absolute left-1/2 top-1/2 z-20
             aspect-square
             w-[clamp(8.5rem,27vw,25.5rem)]
             min-[768px]:w-[clamp(10.5rem,24vw,25.5rem)]
             -translate-x-1/2 -translate-y-1/2
-          "
+          `}
         >
           <Image
             src="/assets/x.webp"
@@ -127,10 +130,10 @@ export default function HeroTitle() {
                 "grayscale(1) brightness(2.3) contrast(1.2) drop-shadow(0 0 5px rgba(255,255,255,0.4)) drop-shadow(0 0 18px rgba(65,195,255,0.65)) drop-shadow(0 0 35px rgba(30,130,255,0.3))",
             }}
           />
-        </div>
+        </Jelly>
 
         {/* TECH */}
-        <div className="absolute right-[56%] top-1/2 z-10 -translate-y-1/2 overflow-hidden xl:right-[55%]">
+        <Jelly as="div" data-title-part="tech" className="absolute right-[56%] top-1/2 z-10 -translate-y-1/2 overflow-hidden xl:right-[55%]">
           <span
             ref={leftRef}
             className="
@@ -146,10 +149,10 @@ export default function HeroTitle() {
           >
             TECH
           </span>
-        </div>
+        </Jelly>
 
         {/* ETRA */}
-        <div className="absolute left-[56%] top-1/2 z-10 -translate-y-1/2 overflow-hidden xl:left-[55%]">
+        <Jelly as="div" data-title-part="etra" className="absolute left-[56%] top-1/2 z-10 -translate-y-1/2 overflow-hidden xl:left-[55%]">
           <span
             ref={rightRef}
             className="
@@ -165,7 +168,7 @@ export default function HeroTitle() {
           >
             ETRA
           </span>
-        </div>
+        </Jelly>
       </div>
     </div>
   );

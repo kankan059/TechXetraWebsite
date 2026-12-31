@@ -455,7 +455,9 @@ export default function AdminUsersPage() {
                     ))}
                   </select>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Assign which event this {preRegRole.toLowerCase()} will operate and lead.
+                    {preRegRole === "LEAD"
+                      ? "Leads can manage all events. Choose an event only for a specific staff assignment."
+                      : "Select the event this volunteer will work on."}
                   </p>
                 </div>
               )}
@@ -539,7 +541,9 @@ export default function AdminUsersPage() {
                     ))}
                   </select>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Assigns {editingUser.name} as {editRole} for this specific competition.
+                    {editRole === "LEAD"
+                      ? "Leads can manage all events. This assignment does not limit their event access."
+                      : `Assigns ${editingUser.name} to this competition.`}
                   </p>
                 </div>
               )}

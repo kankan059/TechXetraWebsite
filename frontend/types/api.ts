@@ -1,6 +1,6 @@
 // Complete TechXetra API domain types
 
-export type UserRole = "PARTICIPANT" | "VOLUNTEER" | "LEAD" | "SUPER_ADMIN";
+export type UserRole = "PARTICIPANT" | "VOLUNTEER" | "LEAD" | "EVENT_LEAD" | "SUPER_ADMIN";
 
 export interface UserProfile {
   id: string;
@@ -78,7 +78,7 @@ export type EventCategory =
   | "SHOWCASE"
   | "OTHER";
 
-export type EventStatus = "DRAFT" | "OPEN" | "CLOSED" | "COMPLETED" | "CANCELLED";
+export type EventStatus = "DRAFT" | "OPEN" | "CLOSED" | "FULL" | "COMPLETED" | "CANCELLED";
 export type PriceModel = "FREE" | "PER_PARTICIPANT" | "PER_TEAM";
 export type CapacityUnit = "SEATS" | "TEAMS";
 export type ScoringStatus = "NOT_APPLICABLE" | "OPEN" | "FINALIZED";
@@ -399,7 +399,7 @@ export interface DigitalTicket {
   ticket_type: ItemType;
   ticketType?: ItemType;
   tier: PriceTier;
-  status: "ACTIVE" | "REVOKED" | "REPLACED";
+  status: "ACTIVE" | "REVOKED" | "REPLACED" | "USED" | "EXPIRED" | "CANCELLED" | "VOID";
   validity: DerivedTicketValidity;
   qr_token: string; // Format: tx1.<ticket_id>.<qr_version>.<hmac_signature>
   qrToken?: string;
@@ -455,43 +455,31 @@ export type ScanVerdict =
   | "INVALID";
 
 export interface ScanLookupResult {
-  verdict: ScanVerdict;
-  reason: string | null;
-  ticket: {
-    id: string;
-    ticket_type: ItemType;
-    tier: PriceTier;
-    beneficiary_name: string;
-    requires_id_check: boolean;
-    institution_name: string | null;
-    institution_id: string | null;
-    event: {
-      id: string;
-      title: string;
-      category: string;
-      day_of_event: number;
-    } | null;
-    validity: {
-      valid_from: number;
-      valid_to: number;
-      is_currently_valid: boolean;
-    };
-    event_checked_in_at: number | null;
-  } | null;
-  recent_gate_entry_at: number | null;
-  recent_gate_entry_warning: string | null;
+  canAdmit: boolean;
+  outcome: string;
+  reason?: string | null;
+  context?: "GATE" | "EVENT";
+  eventId?: string | null;
+  eventTitle?: string;
+  checkedInAt?: number | null;
+  ticketId?: string;
+  ticketPublicId?: string;
+  ticketTier?: string;
+  requiresIdCheck?: boolean;
+  attendee?: {
+    name: string;
+    email?: string;
+    phone?: string;
+    institutionName?: string;
+    institutionId?: string;
+  };
 }
 
 export interface ScanAdmitResult {
-  success: boolean;
-  verdict: "ADMITTED";
-  ticket_id: string;
-  log_id: string;
-  context: "GATE" | "EVENT";
-  event_id: string | null;
-  student_id_checked: boolean;
-  admitted_at: number;
-  idempotent_replay?: boolean;
+  admitted: boolean;
+  checkInId: string;
+  admittedAt: number;
+  ticketPublicId: string;
 }
 
 export interface ScanDenyResult {
@@ -632,6 +620,12 @@ export type AdminUser = {
 };
 
 export type AdminEvent = EventItem & {
+  scoring_status?: ScoringStatus;
+  maxRounds?: number;
+  max_rounds?: number;
+  form_definitions?: unknown;
+  volunteersCanScore?: number | boolean;
+  volunteers_can_score?: boolean;
   staff?: {
     id: string;
     name: string;

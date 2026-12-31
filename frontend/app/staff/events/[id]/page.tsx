@@ -23,6 +23,7 @@ import {
 import { staffApi } from "@/services/staff-api";
 import { participantApi } from "@/services/participant-api";
 import StaffEventNav from "@/components/staff/StaffEventNav";
+import WhatsAppEventShareButton from "@/components/ui/WhatsAppEventShareButton";
 import type { StaffEventDashboard, UserProfile } from "@/types/api";
 
 export default function StaffEventDashboardPage({
@@ -55,6 +56,7 @@ export default function StaffEventDashboardPage({
       if (
         currentUser.role !== "VOLUNTEER" &&
         currentUser.role !== "LEAD" &&
+        currentUser.role !== "EVENT_LEAD" &&
         currentUser.role !== "SUPER_ADMIN"
       ) {
         router.push("/dashboard");
@@ -114,7 +116,7 @@ export default function StaffEventDashboardPage({
   const { event, metrics, staff } = data;
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const userStaffRecord = staff.find((s) => s.user_id === user?.id);
-  const isLeadOrAdmin = isSuperAdmin || userStaffRecord?.role === "LEAD" || user?.role === "LEAD";
+  const isLeadOrAdmin = isSuperAdmin || userStaffRecord?.role === "LEAD" || (user?.role === "LEAD" || user?.role === "EVENT_LEAD");
 
   const capacity = event.capacity;
   const capacityPercent = capacity && capacity > 0
@@ -199,7 +201,7 @@ export default function StaffEventDashboardPage({
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={`/events/${event.slug || event.id}`}
                 target="_blank"
@@ -208,6 +210,12 @@ export default function StaffEventDashboardPage({
                 <span>Public Page</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
+              {isLeadOrAdmin && event.status !== "DRAFT" && (
+                <WhatsAppEventShareButton
+                  eventTitle={event.title}
+                  eventSlugOrId={event.slug || event.id}
+                />
+              )}
             </div>
           </div>
         </div>

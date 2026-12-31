@@ -1,9 +1,23 @@
 const aboutInfo = {
-  eyebrow: "Discover TechXetra",
   title: "About Us",
-  description:
-    "TechXetra is the annual techno-cultural fest of the School of Engineering, Tezpur University. First held in 2008, it bridges the gap between technology and culture, giving young people a stage to showcase their technical skills, creative expression and perseverance in understanding and solving global issues. Every edition introduces students to contemporary real-world challenges and the ethical, sustainable use of technology, while building problem-solving skills paired with creativity. The fest brings together hackathons, coding contests, robotics and electronics events, workshops, debates, quizzes, expert talks, project and research exhibitions, mind sports, gaming, and music, dance and cultural performances, so every participant finds something that excites them. More than a series of events, TechXetra is a celebration of innovation, collaboration and cultural exchange, made possible by the dedication of the students, faculty and staff of the School of Engineering.",
-  tagline: "Technology · Innovation · Ideas",
+  intro: "TechXetra is the annual techno-cultural fest of the School of Engineering, Tezpur University.",
+  stories: [
+    {
+      id: "festival",
+      label: "The fest",
+      text: "Since 2008, it has brought together technology and culture through hackathons, coding contests, robotics, workshops, exhibitions and cultural performances. More than a fest, TechXetra is a platform for innovation, creativity and collaboration, inspiring students to explore ideas and solve real-world challenges.",
+    },
+    {
+      id: "people",
+      label: "The people",
+      text: "Students build TechXetra long before the gates open. They solder circuits, write challenges for the coding contests, run workshops and stay late for sound checks.",
+    },
+    {
+      id: "exodus",
+      label: "Exodus",
+      text: "Our theme takes its cue from the North Star. At TechXetra, leaving familiar ground might mean joining your first hackathon or stepping on stage with a song you wrote.",
+    },
+  ],
 };
 
 export default aboutInfo;
